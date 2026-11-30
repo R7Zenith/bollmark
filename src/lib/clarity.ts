@@ -20,8 +20,16 @@ declare global {
 // yukleyiciden once calistigi icin kuyruk burada, ilk cagrida kurulur.
 export function clarity(...args: unknown[]) {
   if (!CLARITY_PROJECT_ID || typeof window === "undefined") return;
-  window.clarity ??= function () {
-    (window.clarity!.q ??= []).push(arguments);
-  } as ClarityFn;
-  window.clarity(...args);
+  // typeof kontrolu: id="clarity" olan bir DOM elemani window.clarity'yi golgeler
+  // (named access); fonksiyon degilse kuyruk kurulur. Takip asla sepeti bozmasin.
+  if (typeof window.clarity !== "function") {
+    window.clarity = function () {
+      (window.clarity!.q ??= []).push(arguments);
+    } as ClarityFn;
+  }
+  try {
+    window.clarity(...args);
+  } catch {
+    // sessizce yut
+  }
 }

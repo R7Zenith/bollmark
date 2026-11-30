@@ -16,5 +16,5 @@ export function Clarity() {
   }, [active]);
 
   if (!CLARITY_PROJECT_ID) return null;
-  return <Script id="clarity" src={`https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`} strategy="lazyOnload" />;
+  return <Script id="ms-clarity-tag" src={`https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}`} strategy="lazyOnload" />;
 }
