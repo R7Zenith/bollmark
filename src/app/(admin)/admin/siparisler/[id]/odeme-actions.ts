@@ -16,6 +16,7 @@ import {
   requestCancel,
   requestFullRefund,
   requestLineRefund,
+  recordExternalRefund,
   resolvePendingRefund,
   type RefundOutcome,
   type RefundReason
@@ -107,6 +108,27 @@ export async function refundPaymentAction(orderId: string, formData: FormData) {
     "PAYMENT_REFUND_CREATED"
   );
   done(orderId, "iade-yapildi");
+}
+
+// iyzico panelinden (sistem disinda) yapilmis iadeyi kaydeder; iyzico cagrilmaz.
+export async function recordExternalRefundAction(orderId: string, formData: FormData) {
+  const context = await requestContext(formData);
+  const scope = text(formData, "scope") || "ALL";
+  const amountText = scope === "ALL" ? "" : text(formData, "amount");
+  const amountCents = amountText ? parseTlToCents(amountText) : null;
+  if (amountText && amountCents === null) fail(orderId, "iade-basarisiz", "İade tutarı geçersiz (örnek: 150,50).");
+
+  const result = await recordExternalRefund({ orderId, ...context, lineKey: scope, amountCents });
+  if (result.outcome) fail(orderId, "iade-basarisiz", failMessage(result.outcome));
+  await afterRefundEffects(
+    orderId,
+    context.actorEmail,
+    result.totalCents,
+    result.fullyRefunded,
+    `iyzico panelinden yapılmış iade kaydedildi: ${result.completed} kayıt, ${formatPrice(result.totalCents)}, sebep ${context.reason}`,
+    "PAYMENT_REFUND_CREATED"
+  );
+  done(orderId, "harici-iade-kaydedildi");
 }
 
 export async function cancelPaymentAction(orderId: string, formData: FormData) {

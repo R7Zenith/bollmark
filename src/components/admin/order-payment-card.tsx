@@ -7,6 +7,7 @@ import {
   cancelPaymentAction,
   clearAttentionAction,
   reconcileOrderAction,
+  recordExternalRefundAction,
   refundPaymentAction,
   resolvePendingRefundAction
 } from "@/app/(admin)/admin/siparisler/[id]/odeme-actions";
@@ -70,6 +71,8 @@ export async function OrderPaymentCard({ orderId, isAdmin, isDeleted }: { orderI
   const refundableLines = (view?.lines ?? []).filter((line) => remainingCents(line) > 0 && line.paymentTransactionId);
   const linesWithoutTransaction = (view?.lines ?? []).filter((line) => remainingCents(line) > 0 && !line.paymentTransactionId);
   const pendingRefunds = refunds.filter((refund) => refund.status === "PENDING");
+  // iyzico panelinden yapilan iade, islem numarasi olmayan kalemleri de kapsayabilir.
+  const externalRefundableLines = (view?.lines ?? []).filter((line) => remainingCents(line) > 0);
 
   return (
     <Card title="Ödeme" className="scroll-mt-6" id="odeme">
@@ -229,6 +232,57 @@ export async function OrderPaymentCard({ orderId, isAdmin, isDeleted }: { orderI
             İade Et
           </ConfirmSubmitButton>
         </form>
+      )}
+
+      {showActions && view?.refundable && externalRefundableLines.length > 0 && (
+        <details className="mt-4 rounded-md border border-admin-border p-3">
+          <summary className="cursor-pointer text-sm font-medium text-admin-text">iyzico panelinden iade edildi olarak işaretle</summary>
+          <form action={recordExternalRefundAction.bind(null, orderId)} className="mt-3 space-y-3">
+            <p className="text-xs text-admin-text-muted">
+              İadeyi iyzico panelinden yaptıysanız burada kaydedin. iyzico&apos;ya istek gönderilmez, para hareketi olmaz; yalnızca sistemdeki
+              iade tutarları, ödeme durumu ve (seçilirse) stok güncellenir, müşteriye iade e-postası gider.
+            </p>
+            <div>
+              <label className={labelClass}>Kapsam</label>
+              <select name="scope" defaultValue="ALL" className={`mt-1 ${inputClass}`}>
+                <option value="ALL">Tam iade (kalan tüm tutar)</option>
+                {externalRefundableLines.map((line) => (
+                  <option key={line.key} value={line.key}>
+                    {line.label} (en fazla {formatPrice(remainingCents(line))})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Tutar (TL) — yalnızca tek kalem için, boşsa kalanın tamamı</label>
+              <input name="amount" inputMode="decimal" placeholder="örn. 150,50" className={`mt-1 ${inputClass}`} />
+            </div>
+            <div>
+              <label className={labelClass}>Sebep</label>
+              <select name="reason" defaultValue="BUYER_REQUEST" className={`mt-1 ${inputClass}`}>
+                {refundReasons.map((reason: RefundReason) => (
+                  <option key={reason} value={reason}>
+                    {refundReasonLabel[reason]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>Not (isteğe bağlı)</label>
+              <input name="description" maxLength={200} className={`mt-1 ${inputClass}`} />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-admin-text">
+              <input type="checkbox" name="restock" />
+              Stoğa geri ekle (kalem tamamen iade edilince)
+            </label>
+            <ConfirmSubmitButton
+              confirmMessage="Bu tutarı iyzico panelinden GERÇEKTEN iade ettiğinizi doğruladınız mı? iyzico'ya istek gitmez; kayıt başarılı iade olarak işlenir ve geri alınamaz."
+              className={dangerButton}
+            >
+              İade edildi olarak kaydet
+            </ConfirmSubmitButton>
+          </form>
+        </details>
       )}
 
       {showActions && view?.canCancel && (

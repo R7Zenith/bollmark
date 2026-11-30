@@ -404,6 +404,76 @@ export async function requestFullRefund(params: RefundRequest): Promise<{ comple
   return { completed, totalCents, outcome: null, skipped };
 }
 
+// ---- iyzico panelinden (sistem disinda) yapilmis iadeyi kaydetme ----
+
+// iyzico CAGRILMAZ: yonetici iadeyi iyzico panelinden yaptigini beyan eder; kayit
+// dogrudan basarili islenir (sayaclar, stok, kupon, odeme durumu normal iadedeki gibi).
+// lineKey "ALL" = kalan tutari olan tum kalemler; aksi halde tek kalem/kargo
+// (tutar bos = kalanin tamami).
+export async function recordExternalRefund(
+  params: RefundRequest & { lineKey: string; amountCents: number | null }
+): Promise<{ completed: number; totalCents: number; fullyRefunded: boolean; outcome: RefundOutcome | null }> {
+  const reserved = await prisma.$transaction(async (tx) => {
+    await lockOrder(tx, params.orderId);
+    const order = await tx.order.findUnique({ where: { id: params.orderId }, include: orderInclude });
+    if (!order || order.deletedAt) return { error: failure("not-refundable", "Sipariş bulunamadı veya silinmiş.") };
+    const attempt = order.paymentAttempts[0];
+    if (order.paymentProvider !== "IYZICO" || !attempt || !(REFUNDABLE_PAYMENT_STATUSES as readonly string[]).includes(order.paymentStatus)) {
+      return { error: failure("not-refundable", "Bu sipariş iyzico ile ödenmemiş veya iade edilebilir durumda değil.") };
+    }
+    if (order.paymentRefunds.some((refund) => refund.status === "PENDING")) {
+      return { error: failure("busy", "Bu siparişte sonucu belirsiz bir iade/iptal kaydı var; önce onu sonuçlandırın.") };
+    }
+    const all = params.lineKey === "ALL";
+    const lines = buildRefundLines(order).filter((line) => (all ? remainingCents(line) > 0 : line.key === params.lineKey));
+    if (lines.length === 0) return { error: failure("nothing-left", "İade edilecek tutar kalmadı.") };
+
+    const ids: string[] = [];
+    for (const line of lines) {
+      const amountCents = all ? remainingCents(line) : (params.amountCents ?? remainingCents(line));
+      if (!Number.isInteger(amountCents) || amountCents <= 0) return { error: failure("invalid-amount", "Geçersiz iade tutarı.") };
+      if (amountCents > remainingCents(line)) return { error: failure("exceeds", "İade tutarı kalan iade edilebilir tutarı aşıyor.") };
+      const refund = await tx.paymentRefund.create({
+        data: {
+          orderId: order.id,
+          attemptId: attempt.id,
+          orderItemId: line.key === SHIPPING_LINE_KEY ? null : line.key,
+          isShipping: line.key === SHIPPING_LINE_KEY,
+          paymentTransactionId: line.paymentTransactionId ?? "iyzico-panel",
+          amountCents,
+          kind: "REFUND",
+          reason: params.reason,
+          description: `iyzico panelinden yapıldı${params.description ? `: ${params.description}` : ""}`.slice(0, 250),
+          restock: params.restock,
+          createdByEmail: params.actorEmail
+        }
+      });
+      ids.push(refund.id);
+    }
+    return { ids };
+  }, TX_OPTIONS);
+
+  if (reserved.error) return { completed: 0, totalCents: 0, fullyRefunded: false, outcome: reserved.error };
+
+  let completed = 0;
+  let totalCents = 0;
+  let fullyRefunded = false;
+  for (const id of reserved.ids) {
+    const done = await finalizeSuccess(id, null);
+    if (!done) continue;
+    completed += 1;
+    totalCents += done.amountCents;
+    fullyRefunded = done.fullyRefunded;
+  }
+  await logPayment({
+    kind: "REFUND",
+    ok: true,
+    orderId: params.orderId,
+    summary: `iyzico panelinden yapılmış iade kaydedildi: ${completed} kayıt, ${totalCents} kuruş${fullyRefunded ? " (sipariş tamamen iade)" : ""}`
+  });
+  return { completed, totalCents, fullyRefunded, outcome: null };
+}
+
 // ---- Iptal (payment/cancel: yalnizca tam tutar) ----
 
 export async function requestCancel(params: RefundRequest): Promise<RefundOutcome> {

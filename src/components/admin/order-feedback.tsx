@@ -8,6 +8,7 @@ const successMessages: Record<string, string> = {
   "durum-guncellendi": "Sipariş durumu güncellendi.",
   "kargo-guncellendi": "Kargo bilgileri güncellendi.",
   "iade-yapildi": "İade yapıldı.",
+  "harici-iade-kaydedildi": "iyzico panelinden yapılan iade kaydedildi.",
   "iptal-yapildi": "Ödeme iptal edildi.",
   sorgulandi: "Ödeme durumu iyzico'dan sorgulandı.",
   "uyari-kapatildi": "Uyarı kapatıldı.",
