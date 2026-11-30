@@ -18,15 +18,23 @@ declare global {
 // Clarity'nin resmi kurulum kodundaki kuyruk: betik (lazyOnload) inene kadar
 // cagrilar kuyrukta bekler, betik gelince islenir. Sayfa efektleri layout'taki
 // yukleyiciden once calistigi icin kuyruk burada, ilk cagrida kurulur.
-export function clarity(...args: unknown[]) {
+// Clarity etiketi yuklendiginde window.clarity kuyrugunu hazir bekler; yoksa
+// kendisi hata verir. Bu yuzden yukleyici (components/clarity.tsx) da cagirir.
+export function initClarityQueue() {
   if (!CLARITY_PROJECT_ID || typeof window === "undefined") return;
   // typeof kontrolu: id="clarity" olan bir DOM elemani window.clarity'yi golgeler
-  // (named access); fonksiyon degilse kuyruk kurulur. Takip asla sepeti bozmasin.
+  // (named access); fonksiyon degilse kuyruk kurulur.
   if (typeof window.clarity !== "function") {
     window.clarity = function () {
       (window.clarity!.q ??= []).push(arguments);
     } as ClarityFn;
   }
+}
+
+export function clarity(...args: unknown[]) {
+  if (!CLARITY_PROJECT_ID || typeof window === "undefined") return;
+  initClarityQueue();
+  // Takip asla sepeti/odemeyi bozmasin.
   try {
     window.clarity(...args);
   } catch {

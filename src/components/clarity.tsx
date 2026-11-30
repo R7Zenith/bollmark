@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Script from "next/script";
-import { CLARITY_PROJECT_ID, clarity } from "@/lib/clarity";
+import { CLARITY_PROJECT_ID, clarity, initClarityQueue } from "@/lib/clarity";
 import { useEfsane } from "@/components/efsane-cuma/efsane-context";
 
 // Yalniz (site) layout'unda render edilir - /admin ve (gate) ayri kok layout'larda,
@@ -10,6 +10,10 @@ import { useEfsane } from "@/components/efsane-cuma/efsane-context";
 // yuklendikten sonra tarayici bosta iken iner (bkz. docs/reklam/clarity-kurulum-raporu.md).
 export function Clarity() {
   const { active } = useEfsane();
+
+  useEffect(() => {
+    initClarityQueue();
+  }, []);
 
   useEffect(() => {
     if (active) clarity("set", "kampanya", "muhtesem-kasim");
