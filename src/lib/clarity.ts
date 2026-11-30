@@ -36,7 +36,7 @@ export function clarity(...args: unknown[]) {
   initClarityQueue();
   // Takip asla sepeti/odemeyi bozmasin.
   try {
-    window.clarity(...args);
+    window.clarity?.(...args);
   } catch {
     // sessizce yut
   }
