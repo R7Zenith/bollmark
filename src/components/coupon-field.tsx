@@ -9,9 +9,11 @@ export type KalpPreview = {
   applicable: string[];
 };
 
-// Efsane Cuma (lib/efsane-cuma.ts): indirimli adetler ve kampanya notu.
+// Efsane Cuma (lib/efsane-cuma.ts) ya da Yilsonu Indirimi (lib/yilsonu.ts): indirimli adetler ve kampanya notu.
 export type EfsanePreview = {
   active: boolean;
+  kind: "efsane" | "yilsonu" | null;
+  label: string;
   discountCents: number;
   lines: { variantId: string; count: number; unitCents: number; originalUnitCents: number }[];
   combineNote: string | null;

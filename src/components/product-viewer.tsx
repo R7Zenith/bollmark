@@ -12,9 +12,11 @@ import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { trackViewContent } from "@/lib/meta/track";
 import { getItemGroupId } from "@/lib/item-group-id";
-import { formatPrice } from "@/lib/format";
+import { formatExactPrice, formatPrice } from "@/lib/format";
+import { withYilsonuPrice, YILSONU_PERCENT } from "@/lib/yilsonu";
 import { EfsaneFiyatYazisi } from "@/components/efsane-cuma/vitrin";
-import { useEfsane } from "@/components/efsane-cuma/efsane-context";
+import { useEfsane, useYilsonu } from "@/components/efsane-cuma/efsane-context";
+import { YilsonuMuhur } from "@/components/yilsonu/muhur";
 import { DISPATCH_TEXT, RETURN_SHIPPING_TEXT, SHIPPING_THRESHOLD_CENTS, shippingFeeSummary } from "@/lib/shipping";
 import { effectivePrice } from "@/lib/variant";
 import { resolveProductDisplayPrice, type AutomaticPercentCampaign } from "@/lib/coupons";
@@ -292,14 +294,20 @@ export function ProductViewer({
   // kampanyadan hangisi musteriye daha avantajliysa onu yansitir - ikisi asla
   // ust uste uygulanmaz (bkz. lib/coupons.ts resolveProductDisplayPrice,
   // product-card.tsx'in de kullandigi ayni fonksiyon).
+  // Yilsonu Indirimi aktifken eski fiyat = guncel satis fiyati, yeni = %40 indirimli (kurusuyla).
   const { active: efsaneActive } = useEfsane();
-  const priceResolution = resolveProductDisplayPrice(automaticCampaigns ?? [], {
-    priceCents: selectedPriceCents,
-    compareAtCents,
-    categoryId,
-    brandId,
-    gender
-  });
+  const { active: yilsonu } = useYilsonu();
+  const priceResolution = withYilsonuPrice(
+    resolveProductDisplayPrice(automaticCampaigns ?? [], {
+      priceCents: selectedPriceCents,
+      compareAtCents,
+      categoryId,
+      brandId,
+      gender
+    }),
+    yilsonu
+  );
+  const money = yilsonu ? formatExactPrice : formatPrice;
 
   const selectedColorValueId =
     variants.find((v) => v.color === color)?.colorValueId ?? null;
@@ -473,6 +481,11 @@ export function ProductViewer({
                     priority={i === 0}
                   />
                 </button>
+                {i === 0 && yilsonu && (
+                  <span className="pointer-events-none absolute left-4 top-4">
+                    <YilsonuMuhur size="lg" />
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -529,6 +542,11 @@ export function ProductViewer({
               sizes="(min-width: 768px) 33vw, 100vw"
               className={`object-cover transition-transform duration-300 group-hover:scale-[1.03]${greyBackdrop ? " mix-blend-multiply" : ""}`}
             />
+            {i === 0 && yilsonu && (
+              <span className="pointer-events-none absolute left-6 top-6">
+                <YilsonuMuhur size="lg" />
+              </span>
+            )}
             <span className="pointer-events-none absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-cream/90 opacity-0 shadow transition-opacity duration-200 group-hover:opacity-100">
               <ZoomIn size={16} className="text-ink" />
             </span>
@@ -552,9 +570,10 @@ export function ProductViewer({
             dogrulandi) - Bollmark'ta karsiligi olmadigi icin sadece "Yeni"
             (createdAt bazli, bkz. lib/catalog.ts isNewProduct) ve "Son X Adet"
             (gercek stok) kullaniliyor. */}
-        {(priceResolution.badgePercent || isNew || lowStockBadgeCount != null) && (
+        {((priceResolution.badgePercent && !yilsonu) || isNew || lowStockBadgeCount != null) && (
           <div className="mb-2 hidden flex-row flex-wrap items-start gap-2 md:flex">
-            {priceResolution.badgePercent && (
+            {/* Yilsonu aktifken indirim rozeti yerine fotograftaki muhur. */}
+            {priceResolution.badgePercent && !yilsonu && (
               <ProductBadge variant="discount" size="lg">
                 %{priceResolution.badgePercent} İndirim
               </ProductBadge>
@@ -605,9 +624,10 @@ export function ProductViewer({
             ismi ile fiyat arasinda, yatay ve ortali gosteriliyor (kullanicinin
             acik istegiyle) - masaustu blogu yukarida `md:flex` ile sadece
             orada gorunuyor, bu blok da `md:hidden` ile sadece mobilde. */}
-        {(priceResolution.badgePercent || isNew || lowStockBadgeCount != null) && (
+        {((priceResolution.badgePercent && !yilsonu) || isNew || lowStockBadgeCount != null) && (
           <div className="mt-2 flex flex-row flex-wrap items-center justify-center gap-2 md:hidden">
-            {priceResolution.badgePercent && (
+            {/* Yilsonu aktifken indirim rozeti yerine fotograftaki muhur. */}
+            {priceResolution.badgePercent && !yilsonu && (
               <ProductBadge variant="discount" size="lg">
                 %{priceResolution.badgePercent} İndirim
               </ProductBadge>
@@ -630,14 +650,27 @@ export function ProductViewer({
             sayfasinda ise "KDV dahildir" fiyatin ALTINDA, ayri bir satirda
             ve ikisi de tam ortali - mobilde bu yuzden dikey (flex-col)
             diziliyor, md'de tekrar ayni satira donuyor. */}
-        <div className="mt-2 flex flex-col items-center gap-y-0.5 md:mt-4 md:flex-row md:flex-wrap md:items-baseline md:justify-start md:gap-x-3 md:gap-y-1">
+        <div
+          className={`mt-2 flex flex-col items-center gap-y-0.5 md:mt-4 ${
+            yilsonu ? "md:items-start md:gap-y-1" : "md:flex-row md:flex-wrap md:items-baseline md:justify-start md:gap-x-3 md:gap-y-1"
+          }`}
+        >
           <div className="flex flex-wrap items-baseline justify-center gap-x-3 md:contents">
-            {priceResolution.originalPriceCents != null ? (
+            {yilsonu && priceResolution.originalPriceCents != null ? (
+              // Yilsonu: ana fiyat ustte (ustu cizili), altinda indirim kirmizisi, Anton, fiyatla ayni boyutta alti cizili "SEPETTE %40 INDIRIM" + yeni fiyat.
+              <span className="flex flex-col items-center md:items-start">
+                <span className="text-[14px] text-ink/40 line-through">{money(priceResolution.originalPriceCents)}</span>
+                <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 font-campaign text-[22px] font-normal tracking-[0.3px] text-badge-sale md:text-[26px]">
+                  <span className="underline decoration-2 underline-offset-4">SEPETTE %{priceResolution.badgePercent} İNDİRİM</span>
+                  <span>{money(priceResolution.finalPriceCents)}</span>
+                </span>
+              </span>
+            ) : priceResolution.originalPriceCents != null ? (
               <>
                 <span className="text-[16px] font-semibold text-sale md:text-[14px] md:font-medium">
-                  {formatPrice(priceResolution.finalPriceCents)}
+                  {money(priceResolution.finalPriceCents)}
                 </span>
-                <span className="text-ink/40 line-through">{formatPrice(priceResolution.originalPriceCents)}</span>
+                <span className="text-ink/40 line-through">{money(priceResolution.originalPriceCents)}</span>
               </>
             ) : (
               <span className="text-[16px] font-semibold md:text-[14px] md:font-normal">
@@ -652,7 +685,7 @@ export function ProductViewer({
         </div>
         <KalpBar productId={productId} />
         {/* Efsane Cuma suresince kombin indirimi uygulanmaz (lib/pricing/price-cart.ts). */}
-        {bundleInfo && bundleInfo.otherProductNames.length > 0 && !efsaneActive && (
+        {bundleInfo && bundleInfo.otherProductNames.length > 0 && !efsaneActive && !yilsonu && (
           <div className="mt-3 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-ink/80">
             <p>
               Bu ürünü <span className="font-medium">{bundleInfo.otherProductNames.join(", ")}</span> ile birlikte al,
@@ -822,9 +855,40 @@ export function ProductViewer({
             <button
               onClick={handleAdd}
               disabled={outOfStock}
-              className={`${outOfStock ? "col-span-10" : "col-span-7"} h-[46px] rounded-[50px] border border-ink bg-ink text-[10px] uppercase tracking-[1.4px] text-cream transition duration-300 hover:bg-transparent hover:text-ink disabled:cursor-not-allowed disabled:opacity-40`}
+              className={`${outOfStock ? "col-span-10" : "col-span-7"} relative rounded-[50px] border uppercase transition duration-300 hover:bg-transparent disabled:cursor-not-allowed disabled:opacity-40 ${
+                yilsonu && !outOfStock
+                  ? "h-[54px] border-badge-sale bg-badge-sale text-white shadow-[0_6px_18px_rgba(239,45,45,0.35)] hover:text-badge-sale"
+                  : "h-[46px] border-ink bg-ink text-[10px] tracking-[1.4px] text-cream hover:text-ink"
+              }`}
             >
-              {outOfStock ? "Stokta Yok" : added ? "Sepete Eklendi ✓" : "Sepete Ekle"}
+              {/* Yilsonu: icte donen kesikli halka (globals.css .yilsonu-karinca); renk yaziyla ayni. */}
+              {yilsonu && !outOfStock && (
+                <svg aria-hidden className="pointer-events-none absolute inset-[4px] h-[calc(100%-8px)] w-[calc(100%-8px)] overflow-visible">
+                  <rect
+                    width="100%"
+                    height="100%"
+                    rx="23"
+                    pathLength={100}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className="yilsonu-karinca"
+                  />
+                </svg>
+              )}
+              {outOfStock ? (
+                "Stokta Yok"
+              ) : added ? (
+                <span className={yilsonu ? "text-[13px] font-bold tracking-[1px]" : ""}>Sepete Eklendi ✓</span>
+              ) : yilsonu ? (
+                // Yilsonu Indirimi: kirmizi buton, iki satir buyuk ve kalin yazi.
+                <span className="relative flex flex-col items-center leading-[1.15]">
+                  <span className="text-[13px] font-bold tracking-[1.2px]">Sepete Ekle</span>
+                  <span className="text-[11px] font-semibold tracking-[0.8px]">Sepette %{YILSONU_PERCENT} İndirim</span>
+                </span>
+              ) : (
+                "Sepete Ekle"
+              )}
             </button>
           </div>
 

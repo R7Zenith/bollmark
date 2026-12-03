@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Poppins, Cormorant } from "next/font/google";
+import { Poppins, Cormorant, Anton } from "next/font/google";
 import "../globals.css";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
@@ -21,6 +21,7 @@ import { getSiteUrl } from "@/lib/site-url";
 import { getEfsaneClientValue } from "@/lib/efsane-cuma-server";
 import { EfsaneProvider } from "@/components/efsane-cuma/efsane-context";
 import { EfsaneSerit } from "@/components/efsane-cuma/vitrin";
+import { YilsonuSerit } from "@/components/yilsonu/vitrin";
 
 // Shopify "Release" temasi referansi: tek govde/baslik fontu Poppins
 // (400-600 agirlik - 600 katalog karti urun basligi icin, bkz.
@@ -39,6 +40,14 @@ const cormorant = Cormorant({
   weight: ["500"],
   style: ["italic"],
   variable: "--font-cormorant",
+  display: "swap"
+});
+
+// Kampanya afis fontu: Yilsonu Indirimi bandi ve kart/urun indirim yazisi (font-campaign).
+const anton = Anton({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400"],
+  variable: "--font-anton",
   display: "swap"
 });
 
@@ -62,11 +71,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const efsane = await getEfsaneClientValue();
 
   return (
-    <html lang="tr" className={`${poppins.variable} ${cormorant.variable}`}>
+    <html lang="tr" className={`${poppins.variable} ${cormorant.variable} ${anton.variable}`}>
       <body className="storefront flex min-h-screen flex-col font-sans antialiased">
         <CustomerSessionProvider>
           <EfsaneProvider value={efsane}>
           <EfsaneSerit />
+          <YilsonuSerit />
           <CartProvider>
             <WishlistProvider>
               {/* BUILD HATASI (13 Eylul 2026): SiteHeader `useSearchParams()`

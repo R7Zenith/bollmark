@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl } from "@/lib/site-url";
 import { getActiveAutomaticPercentCampaigns, resolveProductDisplayPrice } from "@/lib/coupons";
+import { istanbulIsoMinute, yilsonuActiveAt, yilsonuUnitCents } from "@/lib/yilsonu";
+import { getYilsonuState } from "@/lib/yilsonu-server";
 import { descriptionToPlainText } from "@/lib/description-html";
 import { DEFAULT_GOOGLE_CATEGORY_ID } from "@/lib/google-categories";
 import { CHILD_GENDERS } from "@/lib/catalog-url";
@@ -80,6 +82,11 @@ export async function buildMerchantFeed(format: FeedFormat): Promise<string> {
     prisma.storeSettings.findUnique({ where: { id: "singleton" }, select: { defaultShippingCents: true } })
   ]);
   const defaultShippingCents = storeSettings?.defaultShippingCents ?? 0;
+  const yilsonuState = await getYilsonuState();
+  const yilsonu = yilsonuActiveAt(yilsonuState, new Date());
+  const yilsonuEffectiveDate = yilsonu
+    ? `${istanbulIsoMinute(yilsonuState.startedAt!)}/${istanbulIsoMinute(yilsonuState.endsAt)}`
+    : "";
 
   const items: string[] = [];
   for (const product of products) {
@@ -119,7 +126,9 @@ export async function buildMerchantFeed(format: FeedFormat): Promise<string> {
         brandId: product.brandId,
         gender: product.gender
       });
-      const shippingCents = price.finalPriceCents >= SHIPPING_THRESHOLD_CENTS ? 0 : defaultShippingCents;
+      // Yilsonu aktifken: g:price = indirimden onceki satis fiyati, g:sale_price = %40 indirimli.
+      const salePriceCents = yilsonu ? yilsonuUnitCents(price.finalPriceCents) : null;
+      const shippingCents = (salePriceCents ?? price.finalPriceCents) >= SHIPPING_THRESHOLD_CENTS ? 0 : defaultShippingCents;
       const titleParts = meta ? [color, size].map((part) => part && titleCase(part)) : [color, size];
       const title = [baseTitle, ...titleParts].filter(Boolean).join(" ").slice(0, TITLE_MAX);
       const gtin = isValidGtin13(variant.barcode) ? variant.barcode : null;
@@ -135,9 +144,13 @@ export async function buildMerchantFeed(format: FeedFormat): Promise<string> {
           tag("g:image_link", images[0]),
           ...images.slice(1, ADDITIONAL_IMAGES_MAX + 1).map((url) => tag("g:additional_image_link", url)),
           tag("g:availability", meta ? (variant.stock > 0 ? "in stock" : "out of stock") : variant.stock > 0 ? "in_stock" : "out_of_stock"),
-          price.originalPriceCents != null
-            ? tag("g:price", money(price.originalPriceCents)) + tag("g:sale_price", money(price.finalPriceCents))
-            : tag("g:price", money(price.finalPriceCents)),
+          salePriceCents != null
+            ? tag("g:price", money(price.finalPriceCents)) +
+              tag("g:sale_price", money(salePriceCents)) +
+              tag("g:sale_price_effective_date", yilsonuEffectiveDate)
+            : price.originalPriceCents != null
+              ? tag("g:price", money(price.originalPriceCents)) + tag("g:sale_price", money(price.finalPriceCents))
+              : tag("g:price", money(price.finalPriceCents)),
           tag("g:brand", product.brand?.name),
           gtin ? tag("g:gtin", gtin) : tag("g:identifier_exists", "no"),
           tag("g:condition", "new"),

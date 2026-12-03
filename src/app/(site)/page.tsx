@@ -14,6 +14,7 @@ import { TrustMarquee } from "@/components/home/trust-marquee";
 import { HomeHero } from "@/components/home/home-hero";
 import { HeroKalpToplaSlide } from "@/components/home/hero-kalp-topla-slide";
 import { EfsaneAnasayfaBandi } from "@/components/efsane-cuma/vitrin";
+import { YilsonuAnasayfaBandi, YilsonuMarqueeVeyaVarsayilan } from "@/components/yilsonu/vitrin";
 import { getKalpSettings } from "@/lib/kalp-topla/settings";
 import { getHomeSlides } from "@/lib/home-slides-server";
 import { getEfsaneSettings } from "@/lib/efsane-cuma-server";
@@ -310,6 +311,7 @@ export default async function HomePage() {
           gorunmez; slayt basliklari h2. */}
       <h1 className="sr-only">Bollmark: kadın, erkek ve çocuk giyim</h1>
       {efsaneSettings.homeBand && <EfsaneAnasayfaBandi />}
+      <YilsonuAnasayfaBandi />
       <HomeHero
         slides={homeSlides}
         kalpSlide={
@@ -350,10 +352,13 @@ export default async function HomePage() {
           docs/planlar/ANASAYFA_ALT_BOLUM_YENILEME_PLANI.md): her gorsel ya
           gercek urun ya da magaza fotografi; veri yoksa bolum gizlenir. Her
           bolum kendi pb-section'iyla biter. */}
-      <TrustMarquee
-        campaignPercent={campaignPercent}
-        defaultShippingCents={storeSettings?.defaultShippingCents ?? 0}
-      />
+      {/* Yilsonu Indirimi aktifken kampanya seridi, degilse normal guven seridi. */}
+      <YilsonuMarqueeVeyaVarsayilan>
+        <TrustMarquee
+          campaignPercent={campaignPercent}
+          defaultShippingCents={storeSettings?.defaultShippingCents ?? 0}
+        />
+      </YilsonuMarqueeVeyaVarsayilan>
 
       <ShopByCategory strip={categoryStrip} boxes={collections} />
 

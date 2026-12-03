@@ -7,7 +7,6 @@ import { CouponInvalidError } from "@/lib/coupons";
 import { LoyaltyInvalidError } from "@/lib/loyalty";
 import { KalpCouponInvalidError, loadPriceLines, priceCart } from "@/lib/pricing/price-cart";
 import { splitOrderItems } from "@/lib/kalp-topla/pricing";
-import { EFSANE_LINE_LABEL } from "@/lib/efsane-cuma";
 import { customerAuthOptions } from "@/lib/customer-auth";
 import { getPaymentSettings, getReadiness } from "@/lib/payment/settings";
 import { localPaymentTest } from "@/lib/payment/iyzico/mode";
@@ -42,7 +41,7 @@ const orderSchema = z.object({
   // Ekrandaki Kalp Topla indirimi: kupon arada dolduysa ya da atama degistiyse
   // farkli tutar tahsil edilmesin diye uyusmazlikta siparis durur.
   expectedKalpDiscountCents: z.number().int().nonnegative().optional(),
-  // Ekrandaki Efsane Cuma indirimi: kampanya arada basladi/bittiyse ayni gerekceyle durur.
+  // Ekrandaki Efsane Cuma / Yilsonu indirimi: kampanya arada basladi/bittiyse ayni gerekceyle durur.
   expectedCampaignDiscountCents: z.number().int().nonnegative().optional(),
   // Client tarafindaki "required" disable yetmez - mesafeli satis sozlesmesi
   // onayi sunucuda da zorunlu tutulur (fiyat/indirim ile ayni "istemciden
@@ -215,7 +214,7 @@ export async function POST(req: NextRequest) {
           ipCountry: ipInfo.country,
           paymentStatus: "UNPAID",
           paymentExpiresAt: new Date(Date.now() + paymentSettings.orderExpiryMinutes * 60 * 1000),
-          items: { create: splitOrderItems(resolvedLines!, price.assignments, { units: price.efsane, label: EFSANE_LINE_LABEL }) },
+          items: { create: splitOrderItems(resolvedLines!, price.assignments, { units: price.efsane, label: price.campaignLabel }) },
           shipment: { create: {} }
         }
       });

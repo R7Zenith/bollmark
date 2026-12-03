@@ -7,8 +7,18 @@ import { calculateShippingCents } from "@/lib/shipping";
 import { lockCustomer } from "@/lib/kalp-topla/bar";
 import { campaignStateFor } from "@/lib/kalp-topla/settings";
 import { assignKalpCoupons, couponGain, type KalpAssignment, type KalpPriceLine, type KalpSelection } from "@/lib/kalp-topla/pricing";
-import { assignEfsane, efsaneActiveAt, efsaneDiscountOf, EFSANE_CODE_NOTE, EFSANE_COMBINE_NOTE, type EfsaneAssignment } from "@/lib/efsane-cuma";
+import {
+  assignEfsane,
+  efsaneActiveAt,
+  efsaneDiscountOf,
+  EFSANE_CODE_NOTE,
+  EFSANE_COMBINE_NOTE,
+  EFSANE_LINE_LABEL,
+  type EfsaneAssignment,
+  type EfsaneWindow
+} from "@/lib/efsane-cuma";
 import { getEfsaneWindow } from "@/lib/efsane-cuma-server";
+import { assignYilsonu, yilsonuActiveAt, YILSONU_CODE_NOTE, YILSONU_COMBINE_NOTE, YILSONU_LABEL } from "@/lib/yilsonu";
 
 type Tx = PrismaClient | Prisma.TransactionClient;
 
@@ -127,8 +137,11 @@ async function efsanePeriodItemsCents(db: Tx, lines: PriceLine[], units: Discoun
 // Sepet ve siparisin TEK fiyat hesabi (KALP_TOPLA_PLANI.md 5.6, T17). Sira: kalp
 // atamasi, kuponlu adetler cikarilmis satirlarla bundle ve kupon, puan, kargo.
 // ORDER modu transaction icinde cagrilir: uye kilitlenir, kuponlar RESERVED olur.
-// Efsane Cuma acikken (docs/reklam/efsane-cuma-2026.md): kupon kodu, bundle ve puan
-// kapali; Kalp kuponu ile Efsane'den musteriye avantajli olan uygulanir.
+// Efsane Cuma ya da Yilsonu Indirimi acikken (docs/reklam/efsane-cuma-2026.md,
+// docs/reklam/yilsonu-indirimi.md): kupon kodu, bundle ve puan kapali; Kalp kuponu
+// ile kampanyadan musteriye avantajli olan uygulanir. Ikisi ayni anda acilirsa Yilsonu.
+// Yilsonu atamasi Efsane ile ayni bicimdedir (her adet indirimli); asagidaki
+// "efsane" adlari iki kampanyayi da tasir.
 export async function priceCart(
   db: Tx,
   input: {
@@ -139,27 +152,31 @@ export async function priceCart(
     pointsToRedeem?: number;
     defaultShippingCents: number;
     mode: "PREVIEW" | "ORDER";
-    // Yalniz test: Efsane Cuma penceresini bu ana gore degerlendirir.
+    // Yalniz test: kampanya penceresini bu ana gore degerlendirir.
     now?: Date;
+    // Yalniz test: DB yerine bu pencere (Efsane + Yilsonu durumu).
+    window?: EfsaneWindow;
   }
 ) {
   const { customerId, lines, defaultShippingCents, mode } = input;
   if (mode === "ORDER" && customerId) await lockCustomer(db as Prisma.TransactionClient, customerId);
 
-  const efsaneOn = efsaneActiveAt(await getEfsaneWindow(), input.now ?? new Date());
+  const window = input.window ?? (await getEfsaneWindow());
+  const now = input.now ?? new Date();
+  const yilsonuOn = yilsonuActiveAt(window.yilsonu, now);
+  const efsaneOn = yilsonuOn || efsaneActiveAt(window, now);
   const code = input.couponCode?.trim().toUpperCase() || null;
   const kalp = await loadKalp(db, customerId, code);
   const selection = input.kalpSelection ?? noSelection;
   const percent = kalp.coupons[0]?.discountPercent ?? 0;
   const priceLines = kalp.coupons.length > 0 || efsaneOn ? await withCurrentBest(db, lines) : [];
   let assignments = assignKalpCoupons(priceLines, kalp.coupons, selection, kalp.forcedCouponId);
-  let efsane: EfsaneAssignment[] = efsaneOn
-    ? assignEfsane(priceLines.map((l, i) => ({ variantId: l.variantId, unitCents: l.currentBestCents, quantity: lines[i].quantity })))
-    : [];
+  const campaignLines = priceLines.map((l, i) => ({ variantId: l.variantId, unitCents: l.currentBestCents, quantity: lines[i].quantity }));
+  let efsane: EfsaneAssignment[] = yilsonuOn ? assignYilsonu(campaignLines) : efsaneOn ? assignEfsane(campaignLines) : [];
   // Kalp kuponu ile Efsane birlesmez: odenecek urun tutari dusuk olan kalir (esitlikte Efsane).
   let combineNote: string | null = null;
   if (assignments.length > 0 && efsane.length > 0) {
-    combineNote = EFSANE_COMBINE_NOTE;
+    combineNote = yilsonuOn ? YILSONU_COMBINE_NOTE : EFSANE_COMBINE_NOTE;
     const kalpItems = await efsanePeriodItemsCents(db, lines, assignments.map((a) => ({ ...a, count: 1 })));
     const efsaneItems = await efsanePeriodItemsCents(db, lines, efsane);
     if (efsaneItems <= kalpItems) assignments = [];
@@ -189,7 +206,8 @@ export async function priceCart(
 
   const { discountCents: bundleDiscountCents } = efsaneOn ? { discountCents: 0 } : await resolveBundleDiscount(db, remaining);
   const resolved = await resolveBestDiscount(db, efsaneOn ? null : kalp.normalCode, remaining);
-  const best = efsaneOn && kalp.normalCode ? { ...resolved, codeMessage: EFSANE_CODE_NOTE } : resolved;
+  const best =
+    efsaneOn && kalp.normalCode ? { ...resolved, codeMessage: yilsonuOn ? YILSONU_CODE_NOTE : EFSANE_CODE_NOTE } : resolved;
 
   // T7: puan yalniz kuponsuz satirlara harcanir. Tavani asan puan bakiyeden dusmez.
   // Efsane Cuma suresince puan kullanilmaz.
@@ -208,6 +226,9 @@ export async function priceCart(
     kalpDiscountCents: assignments.reduce((sum, a) => sum + rawPriceOf.get(a.variantId)!, 0) - kalpUnitsCents,
     // Efsane Cuma: indirimli adetler de net fiyatiyla subtotal'a dahildir (Kalp ile ayni desen).
     efsaneActive: efsaneOn,
+    // Siparis satiri etiketi (OrderItem.campaignLabel) ve ekrandaki indirim satiri.
+    campaignKind: yilsonuOn ? ("yilsonu" as const) : efsaneOn ? ("efsane" as const) : null,
+    campaignLabel: yilsonuOn ? YILSONU_LABEL : EFSANE_LINE_LABEL,
     efsane,
     efsaneDiscountCents: efsaneDiscountOf(efsane),
     efsaneAutoShareCents,

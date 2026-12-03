@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { customerAuthOptions } from "@/lib/customer-auth";
 import { loadPriceLines, priceCart } from "@/lib/pricing/price-cart";
 import { EFSANE_CODE_NOTE } from "@/lib/efsane-cuma";
+import { YILSONU_CODE_NOTE } from "@/lib/yilsonu";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
   const { best } = price;
   const hasCode = code.trim().length > 0;
   const codeMessage = price.kalpCodeMessage ?? best.codeMessage;
-  const efsaneBlockedCode = best.codeMessage === EFSANE_CODE_NOTE;
+  const efsaneBlockedCode = best.codeMessage === EFSANE_CODE_NOTE || best.codeMessage === YILSONU_CODE_NOTE;
   const codeValid =
     !hasCode || (!efsaneBlockedCode && !price.kalpCodeMessage && !(best.codeMessage && best.couponId == null));
   // Efsane adetlerindeki otomatik kampanya payi "Indirim" satirinda kalir (bkz. price-cart.ts).
@@ -79,6 +80,8 @@ export async function POST(req: NextRequest) {
       kalpDiscountCents: price.kalpDiscountCents,
       efsane: {
         active: price.efsaneActive,
+        kind: price.campaignKind,
+        label: price.campaignLabel,
         discountCents: price.efsaneDiscountCents,
         lines: price.efsane,
         combineNote: price.combineNote

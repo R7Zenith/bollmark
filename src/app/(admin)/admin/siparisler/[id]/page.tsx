@@ -39,6 +39,7 @@ import { getHepsijetCompanyInfo, getHepsijetMode, type HepsijetCompanyInfo } fro
 import { isHepsijetActive } from "@/lib/hepsijet/map";
 import { cancelHepsijetShipment, orderItemsForHj, sendOrderToHepsijet, syncHepsijetShipment } from "@/lib/hepsijet/orders";
 import Link from "next/link";
+import { YILSONU_LABEL } from "@/lib/yilsonu";
 
 const inputClass =
   "w-full rounded-md border border-admin-border px-3 py-2 text-sm focus:border-admin-accent focus:outline-none focus:ring-1 focus:ring-admin-accent";
@@ -395,7 +396,8 @@ export default async function OrderDetailPage({
                 )}
                 {order.campaignDiscountCents > 0 && (
                   <p className="text-xs text-admin-text-muted">
-                    Ara toplama {formatExactPrice(order.campaignDiscountCents)} Muhteşem Kasım indirimi dahildir (satırlarda gösterildi).
+                    Ara toplama {formatExactPrice(order.campaignDiscountCents)}{" "}
+                    {order.items.some((i) => i.campaignLabel === YILSONU_LABEL) ? YILSONU_LABEL : "Muhteşem Kasım"} indirimi dahildir (satırlarda gösterildi).
                   </p>
                 )}
                 {order.discountCents > 0 && (

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { formatExactPrice, formatPrice } from "@/lib/format";
-import { EfsaneOzetSatiri, EfsaneSatirEtiketi, EfsaneSepetNotu, efsaneLineDiscountCents } from "@/components/efsane-cuma/sepet";
+import { EfsaneOzetSatiri, EfsaneSatirEtiketi, EfsaneSepetNotu, efsaneLineDiscountCents, isYilsonuLine } from "@/components/efsane-cuma/sepet";
 import { FULL_NAME_MESSAGE, FULL_NAME_PATTERN, hasFullName } from "@/lib/full-name";
 import { CouponField, type CouponResult } from "@/components/coupon-field";
 import { LoyaltyField, type LoyaltyResult } from "@/components/loyalty-field";
@@ -300,6 +300,7 @@ export default function CheckoutForm({
           const lineNetTotalCents =
             kalpLineCents(l, kalp) - lineCouponDiscountCents - efsaneLineDiscountCents(l.variantId, efsane);
           const hasLineDiscount = Boolean(l.compareAtCents) || lineNetTotalCents < lineTotalCents;
+          const yilsonuLine = isYilsonuLine(l.variantId, efsane);
 
           return (
             <div key={l.variantId} className="flex items-center gap-4">
@@ -312,14 +313,22 @@ export default function CheckoutForm({
                 </span>
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">{l.name}</p>
+                {yilsonuLine ? (
+                  // Yilsonu: ana fiyat sagda ustte cizili; indirimli tutar etiket satirinda.
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm font-medium">{l.name}</p>
+                    <p className="shrink-0 text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm font-medium">{l.name}</p>
+                )}
                 <p className="text-xs text-ink/60">
                   {l.color} · {l.size}
                 </p>
                 <KalpSatirKontrolu line={l} kalp={kalp} />
-                <EfsaneSatirEtiketi variantId={l.variantId} efsane={efsane} />
+                <EfsaneSatirEtiketi variantId={l.variantId} efsane={efsane} netCents={yilsonuLine ? lineNetTotalCents : undefined} />
               </div>
-              <div className="text-right">
+              <div className={`text-right ${yilsonuLine ? "hidden" : ""}`}>
                 <p className={`text-sm font-semibold ${hasLineDiscount ? "text-sale" : ""}`}>
                   {formatExactPrice(lineNetTotalCents)}
                 </p>

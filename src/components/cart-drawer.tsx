@@ -9,7 +9,7 @@ import { useCart } from "@/lib/cart";
 import { formatExactPrice, formatPrice } from "@/lib/format";
 import { useAutomaticDiscount } from "@/lib/use-automatic-discount";
 import { CartNotices } from "@/components/cart-notices";
-import { EfsaneSatirEtiketi, efsaneLineDiscountCents } from "@/components/efsane-cuma/sepet";
+import { EfsaneSatirEtiketi, efsaneLineTotalDiscountCents, isYilsonuLine } from "@/components/efsane-cuma/sepet";
 
 // MobileMenu'deki (site-header.tsx) ile ayni mount/visible iki asamali
 // pattern - `open` false olur olmaz DOM'dan kaldirmiyoruz, transform
@@ -97,7 +97,8 @@ export function CartDrawer() {
             <div className="divide-y divide-line">
             {lines.map((line) => {
               const lineTotalCents = line.priceCents * line.quantity;
-              const efsaneCents = efsaneLineDiscountCents(line.variantId, efsane);
+              const efsaneCents = efsaneLineTotalDiscountCents(line, efsane);
+              const yilsonuLine = isYilsonuLine(line.variantId, efsane);
               return (
               <div key={line.variantId} className="flex gap-4 py-6">
                 <div className={`relative h-[120px] w-[90px] flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}>
@@ -110,9 +111,21 @@ export function CartDrawer() {
                   />
                 </div>
                 <div className="flex flex-1 flex-col">
-                  <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                  {yilsonuLine ? (
+                    // Yilsonu: ana fiyat sagda ustte cizili; indirimli tutar etiket satirinda.
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                      <p className="shrink-0 text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
+                    </div>
+                  ) : (
+                    <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                  )}
                   <p className="mt-1 text-xs text-ink/75">{line.color} · {line.size}</p>
-                  <EfsaneSatirEtiketi variantId={line.variantId} efsane={efsane} />
+                  <EfsaneSatirEtiketi
+                    variantId={line.variantId}
+                    efsane={efsane}
+                    netCents={yilsonuLine ? lineTotalCents - efsaneCents : undefined}
+                  />
                   <div className="mt-3 flex items-center gap-3">
                     <div className="flex h-[46px] items-center justify-between rounded-full border border-line px-1">
                       <button
@@ -144,7 +157,7 @@ export function CartDrawer() {
                     </button>
                   </div>
                 </div>
-                <div className="flex flex-col items-end">
+                <div className={`flex flex-col items-end ${yilsonuLine ? "hidden" : ""}`}>
                   <p className={`text-sm font-medium ${line.compareAtCents || efsaneCents > 0 ? "text-sale" : ""}`}>
                     {efsaneCents > 0 ? formatExactPrice(lineTotalCents - efsaneCents) : formatPrice(lineTotalCents)}
                   </p>

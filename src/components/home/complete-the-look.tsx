@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart";
-import { formatPrice } from "@/lib/format";
+import { formatExactPrice, formatPrice } from "@/lib/format";
+import { withYilsonuPrice } from "@/lib/yilsonu";
+import { useYilsonu } from "@/components/efsane-cuma/efsane-context";
 import type { ProductCardData } from "@/components/product-card";
 
 export type CompleteLookItem = {
@@ -31,11 +33,13 @@ function optionHref(option: ProductCardData) {
 }
 
 function Price({ option }: { option: ProductCardData }) {
-  const { finalPriceCents, originalPriceCents, badgePercent } = option.priceResolution;
+  const { active: yilsonu } = useYilsonu();
+  const { finalPriceCents, originalPriceCents, badgePercent } = withYilsonuPrice(option.priceResolution, yilsonu);
+  const money = yilsonu ? formatExactPrice : formatPrice;
   return (
     <span className="flex items-center gap-2 text-[12px] tracking-[0.48px]">
-      <span className={badgePercent ? "text-[rgb(194,81,81)]" : "text-ink"}>{formatPrice(finalPriceCents)}</span>
-      {originalPriceCents != null && <span className="text-ink line-through">{formatPrice(originalPriceCents)}</span>}
+      <span className={badgePercent ? "text-[rgb(194,81,81)]" : "text-ink"}>{money(finalPriceCents)}</span>
+      {originalPriceCents != null && <span className="text-ink line-through">{money(originalPriceCents)}</span>}
     </span>
   );
 }

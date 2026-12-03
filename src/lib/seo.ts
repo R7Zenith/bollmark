@@ -6,6 +6,7 @@ import { descriptionToPlainText } from "@/lib/description-html";
 import { istanbulDateKey } from "@/lib/format";
 import { SHIPPING_THRESHOLD_CENTS } from "@/lib/shipping";
 import { effectivePrice } from "@/lib/variant";
+import { withYilsonuPrice } from "@/lib/yilsonu";
 import { optionValue } from "@/lib/variant-attributes";
 import { getItemGroupId } from "@/lib/item-group-id";
 
@@ -132,7 +133,9 @@ function formatPriceValue(cents: number): string {
 export function buildProductJsonLd(
   product: ProductForJsonLd,
   automaticCampaigns: AutomaticPercentCampaign[],
-  defaultShippingCents: number
+  defaultShippingCents: number,
+  // Yilsonu Indirimi aktifse bitis ani: fiyat %40 indirimli, ustu cizili = indirimden onceki fiyat.
+  yilsonuEndsAt: string | null = null
 ) {
   const siteUrl = getSiteUrl();
   const productUrl = `${siteUrl}/urunler/${product.slug}`;
@@ -167,20 +170,25 @@ export function buildProductJsonLd(
   };
 
   function buildOffer(variant: ProductForJsonLd["variants"][number] | null, url: string, inStock: boolean) {
-    const price = resolveProductDisplayPrice(automaticCampaigns, {
-      priceCents: effectivePrice(product, variant),
-      compareAtCents: product.compareAtCents,
-      categoryId: product.categoryId,
-      brandId: product.brandId,
-      gender: product.gender
-    });
+    const price = withYilsonuPrice(
+      resolveProductDisplayPrice(automaticCampaigns, {
+        priceCents: effectivePrice(product, variant),
+        compareAtCents: product.compareAtCents,
+        categoryId: product.categoryId,
+        brandId: product.brandId,
+        gender: product.gender
+      }),
+      yilsonuEndsAt !== null
+    );
     const shippingCents = price.finalPriceCents >= SHIPPING_THRESHOLD_CENTS ? 0 : defaultShippingCents;
     return {
       "@type": "Offer",
       url,
       priceCurrency: "TRY",
       price: formatPriceValue(price.finalPriceCents),
-      ...(price.source === "KAMPANYA" && campaignEnd && { priceValidUntil: istanbulDateKey(campaignEnd) }),
+      ...(yilsonuEndsAt !== null
+        ? { priceValidUntil: istanbulDateKey(yilsonuEndsAt) }
+        : price.source === "KAMPANYA" && campaignEnd && { priceValidUntil: istanbulDateKey(campaignEnd) }),
       ...(price.originalPriceCents != null && {
         priceSpecification: {
           "@type": "UnitPriceSpecification",

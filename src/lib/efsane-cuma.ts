@@ -2,6 +2,8 @@
 // fonksiyonlar: hem istemci (vitrin yazilari, serit, geri sayim) hem sunucu
 // (lib/pricing/price-cart.ts) kullanir. DB/ortam okumasi efsane-cuma-server.ts'te.
 
+import { yilsonuActiveAt, YILSONU_KALP_PAUSE_NOTE, type YilsonuState } from "@/lib/yilsonu";
+
 export const EFSANE_NAME = "Muhteşem Kasım — 2. Ürüne %50 İndirim";
 export const EFSANE_LINE_LABEL = "Muhteşem Kasım – 2. ürüne %50";
 export const EFSANE_PATH = "/muhtesem-kasim";
@@ -18,11 +20,13 @@ export const EFSANE_SINGLE_ITEM_NOTE = "Bir ürün daha ekle, ucuz olana %50 ind
 export const KALP_PAUSE_NOTE = "Kalp Topla, Muhteşem Kasım boyunca ara verdi. 30 Kasım'da kaldığın yerden devam ediyor.";
 
 // Sayfalara (ISR) gomulen pencere; aktiflik tarayicida o anki saatle hesaplanir.
+// yilsonu: Yilsonu Indirimi durumu ayni yoldan tasinir (lib/yilsonu.ts).
 export type EfsaneWindow = {
   enabled: boolean;
   kalpPause: boolean;
   startsAt: string;
   endsAt: string;
+  yilsonu?: YilsonuState;
 };
 
 function isOpen(window: EfsaneWindow, now: number): boolean {
@@ -33,8 +37,14 @@ export function efsaneActiveAt(window: EfsaneWindow, now: Date | number): boolea
   return window.enabled && isOpen(window, typeof now === "number" ? now : now.getTime());
 }
 
+// Kalp Topla arasi: Efsane penceresi ya da Yilsonu Indirimi aktifken.
 export function kalpPausedAt(window: EfsaneWindow, now: Date | number): boolean {
-  return window.kalpPause && isOpen(window, typeof now === "number" ? now : now.getTime());
+  const t = typeof now === "number" ? now : now.getTime();
+  return (window.kalpPause && isOpen(window, t)) || yilsonuActiveAt(window.yilsonu, t);
+}
+
+export function kalpPauseNoteAt(window: EfsaneWindow, now: Date | number): string {
+  return yilsonuActiveAt(window.yilsonu, now) ? YILSONU_KALP_PAUSE_NOTE : KALP_PAUSE_NOTE;
 }
 
 // "2. urun olarak" fiyat: yarisi, kurusa yuvarlanir (x,5 kurus yukari).

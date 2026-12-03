@@ -1,5 +1,17 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-03, Yılsonu İndirimi)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** Tüm ürünlerde net %40, yalnız sitede. **Kod canlıya çıkınca kampanya BAŞLAMAZ**; yalnız `/admin/yilsonu-indirimi`'de "Aktif Et" ile başlar, bitişte (varsayılan 31.12.2026 23:59 İstanbul) ya da "Kampanyayı Durdur" ile kapanır. Panel düğmeleri yalnız Vercel'de yazar (localhost'tan basılamaz: ortak DB).
+- **Fiyat:** her adet `güncel satış fiyatı × 0,60`, kuruşlu (`lib/yilsonu.ts`, `priceCart` Efsane atama biçimiyle). Kupon kodu, kombin ve puan kapalı; Kalp kuponu ile avantajlı olan; Kalp Topla ara verir ve hiçbir Kalp bilgilendirmesi gösterilmez. Açık "Ayakkabılarda %20" otomatik kampanyası varken ayakkabıda toplam %52 olur (talimat: %40 indirimli fiyattan).
+- **Görünüm:** gece mavisi + şampanya altını, yuvarlak parıltılı "%40" mührü (kart, ürün fotoğrafı, anasayfa bandı); kart/ürün fiyatında "SEPETTE %40 İNDİRİM" + yeni fiyat; kırmızı "Sepete Ekle" (dönen kesikli halka); 40 px üst sabit şerit (`data-yilsonu-serit`, header ofsetleri 40 px'e göre); anasayfa bandı (Anton fontu) ve kampanyalı kayan şerit; sepet/çekmece/ödeme satırlarında "SEPETTE %40 İNDİRİM" ve aynı satırda indirimli tutar. Kampanya kapalıyken site eskisi gibi.
+- **Akışlar/ölçüm:** aktifken `g:sale_price` + `g:sale_price_effective_date`, JSON-LD indirimli, Pixel/GA4 değerleri indirimli, Clarity `kampanya=yilsonu-indirimi`. Aktif Et/Durdur/bitiş değişikliği layout, koşullar sayfası ve iki akışı revalidate eder; denetim kaydı `YILSONU_*`.
+- **DB (canlı, kullanıcı onaylı, 2026-12-03):** boş `YilsonuSettings` tablosu, `prisma/migrations/20261203000000_yilsonu_indirimi/migration.sql` ile `prisma db execute`; `migrate diff` boş. **Satır yazılmadı** (satır yoksa kampanya kapalı).
+- **Yasal kontrol:** fiyat geçmişi hiçbir kayda yazılmıyor; panel bunu kırmızı uyarıyla söylüyor. Aktif etmeden önce son 10 günde zam olmadığı elle doğrulanmalı.
+- **Yerel:** `.env.local`'de geçici `YILSONU_TEST_START/END` (kampanya yalnız localhost'ta aktif görünür, DB'ye yazmaz; Vercel/production yok sayar). İş bitince silinecek. `EFSANE_CUMA_TEST_*` da hâlâ duruyor (süresi geçti, etkisiz).
+- **Testler:** `npm test` 310/310, `scripts/yilsonu-fiyat-testi.ts` (gerçek ürünlerle salt okuma) 15/15, tsc temiz.
+- **Ayrıntı:** `docs/reklam/yilsonu-indirimi.md`, kapalı hâl ekran görüntüleri `docs/reklam/yilsonu-indirimi/`.
+
 ## KALDIĞIM YER (2026-11-27, Microsoft Clarity)
 
 - **Durum:** Clarity (oturum kaydı + ısı haritası) yalnız `(site)` layout'unda, `lazyOnload`; **çerez rızasına bağlı değil** (kullanıcı kararı, KVKK riski bilerek kabul edildi). GA4/Meta rıza davranışı değişmedi. Kimlik `NEXT_PUBLIC_CLARITY_PROJECT_ID` (yalnız yerel `.env`; boşsa hiçbir şey yüklenmez). Olaylar `lib/meta/track.ts`'ten: `sepete_ekle`, `sepeti_gor`, `odeme_baslat`, `odeme_bilgisi`, `satin_alma`; kampanya aktifken `kampanya=muhtesem-kasim`. Kişisel alanlar `data-clarity-mask="True"` (ödeme Teslimat, giriş/kayıt girdileri, Hesabım paneli, sipariş durumu, sipariş no, üye adı).

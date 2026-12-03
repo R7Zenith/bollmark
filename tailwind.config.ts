@@ -56,7 +56,9 @@ const config: Config = {
         // Sadece cumle icinde tek tek vurgulanan kelimelerde (<em> gibi)
         // kullanilan ikinci, italik serif font - bkz. page.tsx'teki
         // "font-accent italic" kullanimlari.
-        accent: ["var(--font-accent)", "serif"]
+        accent: ["var(--font-accent)", "serif"],
+        // Kampanya afis fontu (Yilsonu Indirimi bandi ve kart indirim yazisi).
+        campaign: ["var(--font-anton)", "Impact", "sans-serif"]
       },
       letterSpacing: {
         widest2: "0.25em"

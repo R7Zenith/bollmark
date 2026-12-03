@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { EFSANE_DEFAULT_END, EFSANE_DEFAULT_START, kalpPausedAt, type EfsaneWindow } from "@/lib/efsane-cuma";
+import { EFSANE_DEFAULT_END, EFSANE_DEFAULT_START, kalpPauseNoteAt, kalpPausedAt, type EfsaneWindow } from "@/lib/efsane-cuma";
+import { getYilsonuState } from "@/lib/yilsonu-server";
 
 // Ayar satiri yoksa koddaki varsayilanlar (26-29 Kasim 2026, iki anahtar acik).
 // Yerel test: EFSANE_CUMA_TEST_START / EFSANE_CUMA_TEST_END (ISO) pencereyi
@@ -31,6 +32,11 @@ export async function kalpPausedNow(): Promise<boolean> {
   return kalpPausedAt(await getEfsaneWindow(), new Date());
 }
 
+// Ara notu: Yilsonu aktifse onun metni (kalp-topla/bar.ts).
+export async function kalpPauseNoteNow(): Promise<string> {
+  return kalpPauseNoteAt(await getEfsaneWindow(), new Date());
+}
+
 // Layout (ISR) icin: pencere + render ani (dakikaya yuvarli; hidrasyonda istemci ayni degeri kullanir).
 export async function getEfsaneClientValue() {
   return { window: await getEfsaneWindow(), renderedAt: Math.floor(Date.now() / 60_000) * 60_000 };
@@ -43,6 +49,7 @@ export async function getEfsaneWindow(): Promise<EfsaneWindow> {
     enabled: settings.enabled,
     kalpPause: settings.kalpPause,
     startsAt: (test?.startsAt ?? settings.startsAt).toISOString(),
-    endsAt: (test?.endsAt ?? settings.endsAt).toISOString()
+    endsAt: (test?.endsAt ?? settings.endsAt).toISOString(),
+    yilsonu: await getYilsonuState()
   };
 }

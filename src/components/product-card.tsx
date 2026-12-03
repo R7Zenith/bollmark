@@ -4,7 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Plus, Check, X } from "lucide-react";
-import { formatPrice } from "@/lib/format";
+import { formatExactPrice, formatPrice } from "@/lib/format";
+import { withYilsonuPrice } from "@/lib/yilsonu";
+import { useYilsonu } from "@/components/efsane-cuma/efsane-context";
+import { YilsonuMuhur } from "@/components/yilsonu/muhur";
 import { useWishlist } from "@/lib/wishlist";
 import { useCart } from "@/lib/cart";
 import { ProductBadge } from "@/components/product-badge";
@@ -118,7 +121,10 @@ export function ProductCard({
   const href = product.colorLabel
     ? `/urunler/${product.slug}?renk=${encodeURIComponent(product.colorLabel)}`
     : `/urunler/${product.slug}`;
-  const { finalPriceCents, originalPriceCents, badgePercent: discountPercent } = product.priceResolution;
+  // Yilsonu Indirimi aktifken: eski fiyat = guncel satis fiyati, yeni = %40 indirimli, kurusuyla.
+  const { active: yilsonu } = useYilsonu();
+  const { finalPriceCents, originalPriceCents, badgePercent: discountPercent } = withYilsonuPrice(product.priceResolution, yilsonu);
+  const money = yilsonu ? formatExactPrice : formatPrice;
   // Sepete elle indirim eklenirken (compareAtCents), otomatik kampanya
   // kazanmis olsa bile bu satirin "eski fiyati" hala manuel karsilastirma
   // fiyatidir - kampanya sepete asla gomulmuyor (bkz. asagidaki not).
@@ -253,8 +259,12 @@ export function ProductCard({
         )}
         {/* Sira numarali kartta (Cok Satanlar) "Yeni" rozeti gosterilmez. */}
         {(discountPercent || (product.isNew && rank == null) || product.lowStockCount != null) && (
-          <div className={`absolute left-2 ${rank != null ? "top-14 md:top-16" : "top-2 sm:top-3"} flex max-w-[calc(100%-3rem)] flex-row flex-wrap items-start gap-1 sm:left-3 sm:gap-1.5`}>
-            {discountPercent && <ProductBadge variant="discount">%{discountPercent} İndirim</ProductBadge>}
+          <div className={`absolute left-2 ${rank != null ? "top-14 md:top-16" : "top-2 sm:top-3"} flex max-w-[calc(100%-3rem)] ${yilsonu ? "flex-col" : "flex-row flex-wrap"} items-start gap-1 sm:left-3 sm:gap-1.5`}>
+            {yilsonu ? (
+              <YilsonuMuhur size="sm" />
+            ) : (
+              discountPercent && <ProductBadge variant="discount">%{discountPercent} İndirim</ProductBadge>
+            )}
             {product.isNew && rank == null && <ProductBadge variant="new">Yeni</ProductBadge>}
             {product.lowStockCount != null && (
               <ProductBadge variant="low-stock">Son {product.lowStockCount} Adet</ProductBadge>
@@ -312,18 +322,27 @@ export function ProductCard({
       >
         {product.colorLabel || " "}
       </p>
-      <div className="mt-1 flex items-center gap-2 px-2 md:px-0">
-        <span
-          className={`text-[12px] tracking-[0.48px] ${discountPercent ? "text-[rgb(194,81,81)]" : "text-ink"}`}
-        >
-          {formatPrice(finalPriceCents)}
-        </span>
-        {originalPriceCents != null && (
-          <span className="text-[12px] tracking-[0.48px] text-ink line-through">
-            {formatPrice(originalPriceCents)}
+      {yilsonu && originalPriceCents != null ? (
+        // Yilsonu: ana fiyat ustte (ustu cizili), altinda indirim kirmizisi, kalin, fiyatla ayni boyutta alti cizili "SEPETTE %40 INDIRIM" + yeni fiyat.
+        <div className="mt-1 px-2 md:px-0">
+          <p className="text-[12px] tracking-[0.48px] text-ink/50 line-through">{money(originalPriceCents)}</p>
+          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[13px] font-bold text-badge-sale md:text-[14px]">
+            <span className="underline decoration-2 underline-offset-[3px]">SEPETTE %{discountPercent} İNDİRİM</span>
+            <span>{money(finalPriceCents)}</span>
+          </p>
+        </div>
+      ) : (
+        <div className="mt-1 flex items-center gap-2 px-2 md:px-0">
+          <span className={`text-[12px] tracking-[0.48px] ${discountPercent ? "text-[rgb(194,81,81)]" : "text-ink"}`}>
+            {money(finalPriceCents)}
           </span>
-        )}
-      </div>
+          {originalPriceCents != null && (
+            <span className="text-[12px] tracking-[0.48px] text-ink line-through">
+              {money(originalPriceCents)}
+            </span>
+          )}
+        </div>
+      )}
       <EfsaneFiyatYazisi priceCents={finalPriceCents} />
       {colors.length > 1 && (
         <div className="mt-2 flex items-center gap-1.5 px-2 md:px-0">

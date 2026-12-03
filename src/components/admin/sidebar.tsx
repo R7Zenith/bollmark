@@ -69,6 +69,7 @@ const navGroups: NavGroup[] = [
       { href: "/admin/kampanyalar", label: "Kampanyalar", icon: Percent },
       { href: "/admin/bundle-kampanyalari", label: "Bundle Kampanyaları", icon: Percent },
       { href: "/admin/efsane-cuma", label: "Muhteşem Kasım", icon: Percent },
+      { href: "/admin/yilsonu-indirimi", label: "Yılsonu İndirimi", icon: Percent },
       { href: "/admin/bannerlar", label: "Anasayfa Banner'ları", icon: GalleryHorizontal },
       { href: "/admin/terk-edilmis-sepetler", label: "Terk Edilmiş Sepetler", icon: ShoppingCart }
     ]

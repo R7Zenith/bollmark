@@ -1,6 +1,7 @@
 import { hasConsent } from "@/lib/consent";
 import { CATALOG_SHOW_PARAM } from "@/lib/catalog-filters";
 import { clarity } from "@/lib/clarity";
+import { yilsonuUnitCents } from "@/lib/yilsonu";
 
 // Tarayici takip olaylarinin TEK merkezi: Meta Pixel (bkz. META_PIXEL_CAPI_PLANI.md)
 // ve GA4 (bkz. GA4_KURULUM_PLANI.md) - sayfalara dagitik fbq/gtag cagrisi konmaz.
@@ -48,6 +49,14 @@ type CartLineLike = {
 };
 
 const CURRENCY = "TRY";
+
+// Yilsonu Indirimi aktifken olay fiyatlari %40 indirimli gider (components/clarity.tsx
+// render sirasinda ayarlar, cocuk efektlerinden once). Satir fiyati sepetteki fiyattir.
+let yilsonuPricing = false;
+export function setYilsonuTracking(active: boolean) {
+  yilsonuPricing = active;
+}
+const eventCents = (cents: number) => (yilsonuPricing ? yilsonuUnitCents(cents) : cents);
 
 // Ilk yuklemede sayfa bilesenlerinin efektleri (orn. ViewContent) Pixel/gtag
 // kurulmadan once calisir: rıza varsa olay kuyrukta bekler, yukleyici
@@ -105,7 +114,7 @@ function sendToServer(event: string, eventId: string, customData: Record<string,
 }
 
 function contentsOf(lines: CartLineLike[]): MetaContent[] {
-  return lines.map((l) => ({ id: l.sku || l.variantId, quantity: l.quantity, item_price: l.priceCents / 100 }));
+  return lines.map((l) => ({ id: l.sku || l.variantId, quantity: l.quantity, item_price: eventCents(l.priceCents) / 100 }));
 }
 
 function cartData(lines: CartLineLike[]) {
@@ -121,7 +130,7 @@ function cartData(lines: CartLineLike[]) {
 }
 
 function cartValue(lines: CartLineLike[]) {
-  return lines.reduce((sum, l) => sum + l.priceCents * l.quantity, 0) / 100;
+  return lines.reduce((sum, l) => sum + eventCents(l.priceCents) * l.quantity, 0) / 100;
 }
 
 // "Renk / Beden" - bos olanlar atlanir.
@@ -136,7 +145,7 @@ function ga4ItemsOf(lines: CartLineLike[]): Ga4Item[] {
     item_brand: l.brand || undefined,
     item_category: l.category || undefined,
     item_variant: variantLabel(l.color, l.size),
-    price: l.priceCents / 100,
+    price: eventCents(l.priceCents) / 100,
     quantity: l.quantity
   }));
 }
@@ -199,7 +208,7 @@ function listItem(item: ListItem, listName: string, index: number): Ga4Item {
     item_brand: item.brand || undefined,
     item_category: item.category || undefined,
     item_variant: item.color || undefined,
-    price: item.priceCents / 100,
+    price: eventCents(item.priceCents) / 100,
     quantity: 1,
     index,
     item_list_name: listName
@@ -225,21 +234,21 @@ export function trackViewContent(product: {
 }) {
   fire("ViewContent", {
     currency: CURRENCY,
-    value: product.priceCents / 100,
+    value: eventCents(product.priceCents) / 100,
     content_name: product.name,
     content_type: "product",
     content_ids: product.variants.map((v) => v.sku)
   });
   ga4("view_item", {
     currency: CURRENCY,
-    value: product.priceCents / 100,
+    value: eventCents(product.priceCents) / 100,
     items: product.variants.map((v) => ({
       item_id: v.sku,
       item_name: product.name,
       item_brand: product.brand || undefined,
       item_category: product.category || undefined,
       item_variant: variantLabel(v.color, v.size),
-      price: v.priceCents / 100,
+      price: eventCents(v.priceCents) / 100,
       quantity: 1
     }))
   });
@@ -269,7 +278,7 @@ export function trackAddToWishlist(productId: string, itemGroupId: string, item?
   fire("AddToWishlist", { content_type: "product_group", content_ids: [itemGroupId] });
   ga4("add_to_wishlist", {
     currency: CURRENCY,
-    value: item ? item.priceCents / 100 : 0,
+    value: item ? eventCents(item.priceCents) / 100 : 0,
     items: [
       {
         item_id: productId,
@@ -277,7 +286,7 @@ export function trackAddToWishlist(productId: string, itemGroupId: string, item?
         item_brand: item?.brand || undefined,
         item_category: item?.category || undefined,
         item_variant: item?.color || undefined,
-        price: item ? item.priceCents / 100 : 0,
+        price: item ? eventCents(item.priceCents) / 100 : 0,
         quantity: 1
       }
     ]

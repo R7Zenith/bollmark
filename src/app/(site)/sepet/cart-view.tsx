@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Minus, Plus, Trash2, Truck } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { formatExactPrice, formatPrice } from "@/lib/format";
-import { EfsaneOzetSatiri, EfsaneSatirEtiketi, EfsaneSepetNotu, efsaneLineDiscountCents } from "@/components/efsane-cuma/sepet";
+import { EfsaneOzetSatiri, EfsaneSatirEtiketi, EfsaneSepetNotu, efsaneLineDiscountCents, isYilsonuLine } from "@/components/efsane-cuma/sepet";
 import { DISPATCH_TEXT, SHIPPING_THRESHOLD_CENTS, shippingFeeSummary } from "@/lib/shipping";
 import { CouponField, type CouponResult } from "@/components/coupon-field";
 import { KalpSatirKontrolu, KalpSepetKutusu, kalpLineCents } from "@/components/kalp-topla/kalp-sepet";
@@ -103,6 +103,7 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
               const lineNetTotalCents =
                 kalpLineCents(line, kalp) - lineCouponDiscountCents - efsaneLineDiscountCents(line.variantId, efsane);
               const hasLineDiscount = Boolean(line.compareAtCents) || lineNetTotalCents < lineTotalCents;
+              const yilsonuLine = isYilsonuLine(line.variantId, efsane);
 
               const quantityControl = (
                 <div className="flex items-center gap-2">
@@ -166,17 +167,26 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
                             {line.color} · {line.size}
                           </p>
                         </div>
-                        <div className="shrink-0 text-right">
-                          <p className={`text-sm font-medium ${hasLineDiscount ? "text-sale" : ""}`}>
-                            {formatExactPrice(lineNetTotalCents)}
-                          </p>
-                          {hasLineDiscount && (
-                            <p className="text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
-                          )}
-                        </div>
+                        {yilsonuLine ? (
+                          // Yilsonu: ana fiyat ustte cizili; indirimli tutar etiket satirinda.
+                          <p className="shrink-0 text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
+                        ) : (
+                          <div className="shrink-0 text-right">
+                            <p className={`text-sm font-medium ${hasLineDiscount ? "text-sale" : ""}`}>
+                              {formatExactPrice(lineNetTotalCents)}
+                            </p>
+                            {hasLineDiscount && (
+                              <p className="text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <KalpSatirKontrolu line={line} kalp={kalp} />
-                      <EfsaneSatirEtiketi variantId={line.variantId} efsane={efsane} />
+                      <EfsaneSatirEtiketi
+                        variantId={line.variantId}
+                        efsane={efsane}
+                        netCents={yilsonuLine ? lineNetTotalCents : undefined}
+                      />
                       <div className="mt-3">{quantityControl}</div>
                     </div>
                   </div>
@@ -204,16 +214,24 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
                     </div>
                     <p className={`text-sm ${hasLineDiscount ? "text-sale" : ""}`}>{formatPrice(line.priceCents)}</p>
                     {quantityControl}
-                    <div className="text-right">
-                      <p className={`text-sm font-medium ${hasLineDiscount ? "text-sale" : ""}`}>
-                        {formatExactPrice(lineNetTotalCents)}
-                      </p>
-                      {hasLineDiscount && (
-                        <p className="text-xs text-ink/40 line-through">
-                          {formatPrice(line.compareAtCents ? line.compareAtCents * line.quantity : lineTotalCents)}
+                    {yilsonuLine ? (
+                      // Yilsonu: ustte cizili ana fiyat, altta etiketle ayni kirmizi/kalin indirimli tutar.
+                      <div className="text-right">
+                        <p className="text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
+                        <p className="mt-1 text-base font-bold text-badge-sale">{formatExactPrice(lineNetTotalCents)}</p>
+                      </div>
+                    ) : (
+                      <div className="text-right">
+                        <p className={`text-sm font-medium ${hasLineDiscount ? "text-sale" : ""}`}>
+                          {formatExactPrice(lineNetTotalCents)}
                         </p>
-                      )}
-                    </div>
+                        {hasLineDiscount && (
+                          <p className="text-xs text-ink/40 line-through">
+                            {formatPrice(line.compareAtCents ? line.compareAtCents * line.quantity : lineTotalCents)}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

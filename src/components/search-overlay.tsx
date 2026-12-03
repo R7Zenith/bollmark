@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { formatPrice } from "@/lib/format";
+import { formatExactPrice, formatPrice } from "@/lib/format";
+import { yilsonuUnitCents } from "@/lib/yilsonu";
+import { useYilsonu } from "@/components/efsane-cuma/efsane-context";
 import { SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH, highlightRanges, normalizeTr } from "@/lib/search-text";
 import { trackSearch } from "@/lib/meta/track";
 import type { SearchResult } from "@/app/(site)/api/arama/route";
@@ -137,6 +139,7 @@ export function SearchOverlay({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { active: yilsonu } = useYilsonu();
   const [mounted, setMounted] = useState(false);
   // MobileMenu'daki desenle ayni: shouldRender DOM'da tutar, visible bir
   // sonraki karede true'ya cekilerek gercek bir "kapali -> acik" gecisi olusur.
@@ -306,7 +309,7 @@ export function SearchOverlay({
   // header'in altindan baslar (header ve X'e donen arama ikonu gorunur kalir),
   // mobilde tam ekrandir ve kendi "Vazgec" butonu vardir.
   return createPortal(
-    <div className="fixed inset-0 z-50 xl:top-[72px] xl:[body:has([data-efsane-serit])_&]:top-[104px]">
+    <div className="fixed inset-0 z-50 xl:top-[72px] xl:[body:has([data-efsane-serit])_&]:top-[104px] xl:[body:has([data-yilsonu-serit])_&]:top-[112px]">
       <button
         type="button"
         aria-label="Aramayı kapat"
@@ -503,11 +506,14 @@ export function SearchOverlay({
                           </p>
                         )}
                         <p className="mt-1 flex items-center gap-2 text-[12px] tracking-[0.48px]">
-                          <span className={result.compareAtCents != null ? "text-[rgb(194,81,81)]" : "text-ink"}>
-                            {formatPrice(result.priceCents)}
+                          {/* Yilsonu Indirimi aktifken: eski = guncel satis fiyati, yeni = %40 indirimli. */}
+                          <span className={result.compareAtCents != null || yilsonu ? "text-[rgb(194,81,81)]" : "text-ink"}>
+                            {yilsonu ? formatExactPrice(yilsonuUnitCents(result.priceCents)) : formatPrice(result.priceCents)}
                           </span>
-                          {result.compareAtCents != null && (
-                            <span className="text-ink line-through">{formatPrice(result.compareAtCents)}</span>
+                          {(yilsonu || result.compareAtCents != null) && (
+                            <span className="text-ink line-through">
+                              {yilsonu ? formatExactPrice(result.priceCents) : formatPrice(result.compareAtCents!)}
+                            </span>
                           )}
                         </p>
                       </div>

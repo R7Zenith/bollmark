@@ -888,6 +888,17 @@ model EfsaneCumaSettings {
   updatedAt      DateTime @updatedAt
 }
 
+// Yılsonu İndirimi (docs/reklam/yilsonu-indirimi.md, lib/yilsonu.ts): tüm
+// ürünlerde net %40. Satır yoksa kapalı; yalnız /admin/yilsonu-indirimi yazar.
+model YilsonuSettings {
+  id             String    @id @default("singleton")
+  active         Boolean   @default(false) // "Aktif Et" ile true, "Durdur" ile false
+  startedAt      DateTime? // son "Aktif Et" anı
+  endsAt         DateTime
+  updatedByEmail String?
+  updatedAt      DateTime  @updatedAt
+}
+
 // Anasayfa hero slaytları (docs/planlar/ANASAYFA_BANNER_YONETIMI_PLANI.md,
 // lib/home-slides.ts). Kalp Topla slaytı içerik olarak kodda; burada yalnız
 // id "kalp-topla", kind KALP_TOPLA satırıyla aç/kapat + sıra tutulur.

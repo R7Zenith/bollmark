@@ -12,6 +12,8 @@ import { sanitizeDescriptionHtml, descriptionToPlainText } from "@/lib/descripti
 import { baseOpenGraph } from "@/lib/site-metadata";
 import { breadcrumbJsonLd, buildProductJsonLd, productTitle, truncateDescription } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
+import { yilsonuActiveAt } from "@/lib/yilsonu";
+import { getYilsonuState } from "@/lib/yilsonu-server";
 import { catalogHref } from "@/lib/catalog-url";
 import { productCategoryPath } from "@/lib/product-redirects";
 
@@ -87,7 +89,13 @@ export async function renderProductPage(rawSlug: string, renk?: string) {
     select: { defaultShippingCents: true }
   });
 
-  const productJsonLd = buildProductJsonLd(product, automaticCampaigns, storeSettings?.defaultShippingCents ?? 0);
+  const yilsonu = await getYilsonuState();
+  const productJsonLd = buildProductJsonLd(
+    product,
+    automaticCampaigns,
+    storeSettings?.defaultShippingCents ?? 0,
+    yilsonuActiveAt(yilsonu, new Date()) ? yilsonu.endsAt : null
+  );
 
   const breadcrumb = [
     { label: "Anasayfa", href: "/" },

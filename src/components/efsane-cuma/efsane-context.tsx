@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { efsaneActiveAt, kalpPausedAt, type EfsaneWindow } from "@/lib/efsane-cuma";
+import { yilsonuActiveAt, type YilsonuState } from "@/lib/yilsonu";
 
 // Efsane Cuma penceresi layout'tan gelir (ISR). Aktiflik tarayicinin saatiyle
 // dakika hassasiyetinde hesaplanir: 00:00'da sayfa yeniden uretilmeden acilir/kapanir.
@@ -24,6 +25,14 @@ const currentMinute = () => Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
 export function useEfsaneNow(): number | null {
   const value = useContext(EfsaneContext);
   return useSyncExternalStore(subscribe, currentMinute, () => value?.renderedAt ?? null);
+}
+
+// Yilsonu Indirimi (lib/yilsonu.ts): ayni pencere ve ayni dakika saatiyle.
+export function useYilsonu(): { active: boolean; state: YilsonuState | null } {
+  const value = useContext(EfsaneContext);
+  const now = useEfsaneNow();
+  const state = value?.window.yilsonu ?? null;
+  return { active: now !== null && yilsonuActiveAt(state, now), state };
 }
 
 export function useEfsane(): { active: boolean; kalpPaused: boolean; window: EfsaneWindow | null } {
