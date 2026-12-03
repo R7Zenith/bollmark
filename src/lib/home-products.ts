@@ -5,7 +5,7 @@ import {
   type CatalogEntry,
   type getPublishedProducts
 } from "@/lib/catalog";
-import { applyCatalogFilters, buildCatalogFacets, EMPTY_FILTERS } from "@/lib/catalog-filters";
+import { applyCatalogFilters, EMPTY_FILTERS } from "@/lib/catalog-filters";
 import { resolveProductDisplayPrice, type AutomaticPercentCampaign } from "@/lib/coupons";
 import { usesGreyBackdrop } from "@/lib/image-backdrop";
 import type { ProductCardData } from "@/components/product-card";
@@ -185,21 +185,6 @@ export function countBudgetTiers(entries: CatalogEntry[], campaigns: AutomaticPe
     })),
     onSaleCount: applyCatalogFilters(entries, { ...EMPTY_FILTERS, onSale: true }, campaigns).length
   };
-}
-
-// "Sezonun renkleri": guncel (isCurrent) sezon kartlarinda en cok gecen renkler,
-// katalogdaki renk filtresinin sayimiyla (buildCatalogFacets). Hex'i olmayan
-// renk atlanir. Guncel sezon isaretli degilse tum yayindaki kartlara bakilir.
-const SEASON_COLOR_LIMIT = 6;
-
-export function pickSeasonColors(products: PublishedProduct[]) {
-  const current = products.filter((p) => p.season?.isCurrent);
-  const entries = (current.length > 0 ? current : products).flatMap(productToCatalogEntries);
-  // Kampanya bilgisi yalniz indirim sayimini etkiler, renkleri degil.
-  return buildCatalogFacets(entries, [])
-    .colors.filter((c): c is { name: string; hex: string; count: number } => !!c.hex)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, SEASON_COLOR_LIMIT);
 }
 
 // "Kombini Tamamla": admin'in anasayfada gostermek icin isaretledigi (sirali

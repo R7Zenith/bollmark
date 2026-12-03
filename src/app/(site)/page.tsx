@@ -4,7 +4,7 @@ import { getPublishedProducts, productToCatalogEntries } from "@/lib/catalog";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { BestsellersTabs, type BestsellerTab } from "@/components/home/bestsellers-tabs";
 import { BudgetTiles } from "@/components/home/budget-tiles";
-import { CampaignBand, SeasonColors } from "@/components/home/campaign-or-colors";
+import { CampaignBand } from "@/components/home/campaign-or-colors";
 import { CompleteTheLook } from "@/components/home/complete-the-look";
 import { FaqAndStore } from "@/components/home/faq-and-store";
 import { InstagramGrid } from "@/components/home/instagram-grid";
@@ -32,8 +32,7 @@ import {
   pickBestsellers,
   pickCategoryStrip,
   pickHomeBundles,
-  pickNewArrivals,
-  pickSeasonColors
+  pickNewArrivals
 } from "@/lib/home-products";
 import { REVENUE_STATUSES } from "@/lib/orders";
 import { JsonLd } from "@/components/json-ld";
@@ -226,10 +225,9 @@ export default async function HomePage() {
       : undefined;
   const campaignEndsAt = lastEndKey ? istanbulDayEnd(lastEndKey).toISOString() : null;
 
-  // E) "Bütçene göre" sayimlari ve F) kampanya yoksa "Sezonun renkleri" -
-  // ikisi de katalogdaki renk-basina-kart kuraliyla (bkz. home-products.ts).
+  // E) "Bütçene göre" sayimlari - katalogdaki renk-basina-kart kuraliyla
+  // (bkz. home-products.ts).
   const budget = countBudgetTiers(products.flatMap(productToCatalogEntries), automaticCampaigns);
-  const seasonColors = campaignPercent > 0 ? [] : pickSeasonColors(products);
 
   // D) Cok satanlar: sekme basina ayri liste (Tumu/Kadin/Erkek/Cocuk/Aksesuar),
   // urunu olmayan sekme gizlenir. Kart verisi Yeni Gelenler ile ayni yardimciyla.
@@ -376,11 +374,7 @@ export default async function HomePage() {
 
       <BudgetTiles tiers={budget.tiers} onSaleCount={budget.onSaleCount} />
 
-      {campaignPercent > 0 ? (
-        <CampaignBand percent={campaignPercent} endsAt={campaignEndsAt} />
-      ) : (
-        <SeasonColors colors={seasonColors} />
-      )}
+      {campaignPercent > 0 && <CampaignBand percent={campaignPercent} endsAt={campaignEndsAt} />}
 
       {/* Instagram galerisi - otomatik kare yoksa env + public/instagram/
           yedegine duser, o da yoksa kendini gizler. Admin Ayarlar'dan
