@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  /* Admin vurgu rengi (tailwind admin-accent); kampanya temasi degistirir. #4f46e5 */
+  --admin-accent: 79 70 229;
   /* Shopify "Release" temasi referansi: tek govde/baslik fontu Poppins.
      --font-poppins, (site)/layout.tsx'te next/font/google ile yuklenir;
      tanimli degilse (ör. admin/gate katmanlari) "Poppins" metin adina,
@@ -693,3 +695,18 @@ body {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(232, 199, 122, 0.7); }
   50% { transform: scale(1.25); box-shadow: 0 0 0 5px rgba(232, 199, 122, 0); }
 }
+
+/* Admin paneli kampanya temasi (components/admin/yilsonu-admin-tema.tsx): <html>
+   sinifiyla tum admin sayfalarinda; zeminler degismez, yalniz vurgular. admin-accent
+   rengi tailwind.config.ts'de --admin-accent degiskenine bagli. */
+html.yilsonu-admin-tema {
+  --admin-accent: 27 42 74; /* gece mavisi #1B2A4A */
+}
+html.yilsonu-admin-tema .bg-admin-accent.text-white { color: #f3d98f; }
+html.yilsonu-admin-tema .hover\:bg-indigo-700:hover { background-color: #101c36; }
+html.yilsonu-admin-tema .bg-indigo-50 { background-color: #fbf3df; }
+html.yilsonu-admin-tema .bg-indigo-50\/60 { background-color: rgb(251 243 223 / 0.6); }
+html.yilsonu-admin-tema .bg-indigo-100, html.yilsonu-admin-tema .hover\:bg-indigo-100:hover { background-color: #f6e9c6; }
+html.yilsonu-admin-tema .bg-indigo-300 { background-color: #e8c77a; }
+/* Etkin menu baglantisi: acik sampanya zemin + solda ince altin cizgi. */
+html.yilsonu-admin-tema nav a.bg-indigo-50 { box-shadow: inset 3px 0 0 #c9a24a; }

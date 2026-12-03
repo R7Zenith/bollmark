@@ -46,7 +46,9 @@ const config: Config = {
         "admin-border": "#e3e3e5",
         "admin-text": "#1a1a1a",
         "admin-text-muted": "#6b6b6f",
-        "admin-accent": "#4f46e5"
+        // CSS degiskeni (globals.css :root): admin kampanya temasi degistirir
+        // (components/admin/yilsonu-admin-tema.tsx). Varsayilan #4f46e5.
+        "admin-accent": "rgb(var(--admin-accent) / <alpha-value>)"
       },
       fontFamily: {
         // Shopify "Release" temasi referansi: tek govde/baslik fontu Poppins.

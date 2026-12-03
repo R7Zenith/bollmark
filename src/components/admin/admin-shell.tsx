@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sidebar } from "@/components/admin/sidebar";
 import { Topbar } from "@/components/admin/topbar";
+import { YilsonuAdminTemaUygula } from "@/components/admin/yilsonu-admin-tema";
 
 export function AdminShell({
   role,
@@ -21,6 +22,7 @@ export function AdminShell({
 
   return (
     <div className="flex min-h-screen bg-admin-bg">
+      <YilsonuAdminTemaUygula />
       <Sidebar role={role} unreadMessages={unreadMessages} attentionOrders={attentionOrders} openReturns={openReturns} isMobileOpen={isMobileNavOpen} onClose={() => setIsMobileNavOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenuClick={() => setIsMobileNavOpen((v) => !v)} />
