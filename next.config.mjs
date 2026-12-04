@@ -16,6 +16,10 @@ const nextConfig = {
       { source: "/efsane-cuma", destination: "/muhtesem-kasim", statusCode: 301 }
     ];
   },
+  // Sifre sifirlama sayfasi baska siteye adres sizdirmasin (bkz. SIFRE_SIFIRLAMA_PLANI.md).
+  async headers() {
+    return [{ source: "/sifre-sifirla", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] }];
+  },
   outputFileTracingExcludes: {
     "/": [
       "./public/menu/**",

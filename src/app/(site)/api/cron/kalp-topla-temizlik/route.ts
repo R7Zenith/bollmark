@@ -53,6 +53,9 @@ export async function GET(req: NextRequest) {
   const tokens = await prisma.emailVerificationToken.deleteMany({
     where: { OR: [{ usedAt: { lt: weekAgo } }, { expiresAt: { lt: weekAgo } }] }
   });
+  // Sifre sifirlama (SIFRE_SIFIRLAMA_PLANI.md): 1 saatlik token'lar ve 15 dakikalik sayac satirlari.
+  const resetTokens = await prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: weekAgo } } });
+  const resetRequests = await prisma.passwordResetRequest.deleteMany({ where: { createdAt: { lt: weekAgo } } });
 
   const emailLogs = await prisma.emailLog.deleteMany({
     where: { createdAt: { lt: new Date(now.getTime() - EMAIL_LOG_RETENTION_DAYS * DAY_MS) } }
@@ -65,6 +68,8 @@ export async function GET(req: NextRequest) {
     purgedOrderIps: orderIps.count,
     purgedIps,
     deletedTokens: tokens.count,
+    deletedResetTokens: resetTokens.count,
+    deletedResetRequests: resetRequests.count,
     expiredBonuses: await expireWaitingCredits(now)
   });
 }

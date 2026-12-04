@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { trackCompleteRegistration } from "@/lib/meta/track";
@@ -8,6 +9,7 @@ import { CONSENT_TEXTS } from "@/lib/kalp-topla/consent-texts";
 import { INVITE_COOKIE } from "@/lib/kalp-topla/invite-rules";
 import { TR_MOBILE_ERROR, normalizeTrMobile } from "@/lib/phone";
 import { isSafeInternalPath } from "@/lib/safe-path";
+import { PASSWORD_MIN_LENGTH, PASSWORD_RULE_TEXT } from "@/lib/password-rules";
 
 // Kalp Topla misafir akisi (plan 6.1): ?sekme=kayit&callbackUrl=/urunler/..&kalp=urunId.
 // Giris/kayit sonrasi ayni urune ?kalp= ile donulur, kalp orada otomatik verilir.
@@ -162,6 +164,11 @@ function HesapGiris() {
 
           {tab === "giris" ? (
             <form key="giris-form" onSubmit={handleLogin} className="mt-8 space-y-5">
+              {searchParams.get("sifre") === "guncellendi" && !error && (
+                <p role="status" className="rounded-lg bg-[#eef7f0] px-4 py-3 text-sm text-[#1f6b3a]">
+                  Şifren güncellendi, yeni şifrenle giriş yapabilirsin.
+                </p>
+              )}
               <div className="space-y-2">
                 <label htmlFor="giris-email" className={labelClass}>E-posta</label>
                 <input id="giris-email" data-clarity-mask="True" name="email" type="email" autoComplete="username" required className={inputClass} />
@@ -174,10 +181,9 @@ function HesapGiris() {
               <button type="submit" disabled={loading} className={primaryButtonClass}>
                 {loading ? "İşleniyor..." : "Giriş Yap"}
               </button>
-              {/* TODO: /hesap/sifremi-unuttum route'u eklendiğinde bağlanacak */}
-              <a href="#" className="block text-center text-[10px] uppercase tracking-[1px] underline text-ink/60 hover:text-ink">
+              <Link href="/sifremi-unuttum" className="block text-center text-[10px] uppercase tracking-[1px] underline text-ink/60 hover:text-ink">
                 Şifremi Unuttum
-              </a>
+              </Link>
             </form>
           ) : (
             <form key="kayit-form" onSubmit={handleRegister} className="mt-8 space-y-5">
@@ -204,8 +210,8 @@ function HesapGiris() {
                 />
               </div>
               <div className="space-y-2">
-                <label htmlFor="kayit-password" className={labelClass}>Şifre (en az 8 karakter)</label>
-                <input id="kayit-password" data-clarity-mask="True" name="password" type="password" autoComplete="new-password" required minLength={8} className={inputClass} />
+                <label htmlFor="kayit-password" className={labelClass}>Şifre ({PASSWORD_RULE_TEXT})</label>
+                <input id="kayit-password" data-clarity-mask="True" name="password" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} className={inputClass} />
               </div>
               <label className="flex items-start gap-3 text-xs text-ink/80">
                 <input type="checkbox" name="marketingEmail" className="mt-0.5 h-4 w-4 shrink-0" />

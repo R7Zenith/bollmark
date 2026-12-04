@@ -3,6 +3,7 @@ import { getToken } from "next-auth/jwt";
 import { PREVIEW_COOKIE_MAX_AGE, PREVIEW_COOKIE_NAME, PREVIEW_GATE_PATH } from "@/lib/preview-gate";
 import { isPathAllowedForRole } from "@/lib/roles";
 import { catalogHref, LEGACY_CATEGORY_SLUGS } from "@/lib/catalog-url";
+import { RESET_COOKIE, RESET_COOKIE_MAX_AGE, RESET_PATH } from "@/lib/password-reset-cookie";
 
 // /admin altındaki tüm sayfaları giriş yapmış yönetici ile sınırlar, ayrıca
 // PERSONEL rolünün sadece kendisine izinli yollara erişebilmesini sağlar -
@@ -92,8 +93,31 @@ function redirectLegacyCatalog(request: NextRequest) {
   return NextResponse.redirect(destination, 301);
 }
 
+// Sifre sifirlama linki (?token=): token httpOnly cereze alinir, adres parametresiz
+// hale getirilir - token iceren sayfa hic cizilmez, analitik URL'de gormez.
+function stashResetToken(request: NextRequest) {
+  const token = request.nextUrl.searchParams.get("token");
+  if (!token) return null;
+  const response = NextResponse.redirect(new URL(RESET_PATH, request.url), 303);
+  response.cookies.set(RESET_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: RESET_COOKIE_MAX_AGE,
+    path: "/"
+  });
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === RESET_PATH) {
+    const stashed = stashResetToken(request);
+    if (stashed) return stashed;
+  }
 
   if (pathname === "/urunler") {
     const legacyRedirect = redirectLegacyCatalog(request);

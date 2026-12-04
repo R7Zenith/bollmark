@@ -12,12 +12,13 @@ import { sendVerificationEmail } from "@/lib/kalp-topla/email-verification";
 import { createInviteOnSignup } from "@/lib/kalp-topla/invite";
 import { INVITE_COOKIE } from "@/lib/kalp-topla/invite-rules";
 import { TR_MOBILE_ERROR, normalizeTrMobile } from "@/lib/phone";
+import { passwordSchema } from "@/lib/password-rules";
 
 const schema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   phone: z.string().optional(),
-  password: z.string().min(8),
+  password: passwordSchema,
   // Kalp Topla (T3): ayri, isaretsiz onay kutulari
   marketingEmail: z.boolean().optional(),
   marketingWhatsapp: z.boolean().optional(),

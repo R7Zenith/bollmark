@@ -5,6 +5,8 @@ import type { AdminRole } from "@/lib/roles";
 declare module "next-auth" {
   interface User extends DefaultUser {
     role?: AdminRole;
+    // Yalniz musteri: passwordChangedAt (ms, yoksa 0) - bkz. customer-auth.ts.
+    pwdAt?: number;
   }
 
   interface Session {
@@ -18,5 +20,6 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     role?: AdminRole;
+    pwdAt?: number;
   }
 }

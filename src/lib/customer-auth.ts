@@ -59,13 +59,26 @@ export const customerAuthOptions: NextAuthOptions = {
           event: "LOGIN"
         });
 
-        return { id: customer.id, name: customer.name, email: customer.email };
+        return { id: customer.id, name: customer.name, email: customer.email, pwdAt: customer.passwordChangedAt?.getTime() ?? 0 };
       }
     })
   ],
   callbacks: {
     async jwt({ token, user }) {
-      if (user) token.sub = user.id;
+      if (user) {
+        token.sub = user.id;
+        token.pwdAt = user.pwdAt ?? 0;
+        return token;
+      }
+      // Sifre degisince (sifre sifirlama) tum oturumlar kapanir: girisdeki deger
+      // DB'dekiyle ayni degilse hata atilir, NextAuth oturumu bos sayar ve cerezi
+      // temizler. Bu tarihten once acilmis oturumlarda pwdAt yok = 0.
+      if (token.sub) {
+        const customer = await prisma.customer.findUnique({ where: { id: token.sub }, select: { passwordChangedAt: true } });
+        if (!customer || (customer.passwordChangedAt?.getTime() ?? 0) !== (token.pwdAt ?? 0)) {
+          throw new Error("Müşteri oturumu geçersiz (şifre değişmiş ya da hesap yok).");
+        }
+      }
       return token;
     },
     async session({ session, token }) {

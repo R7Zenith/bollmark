@@ -1,5 +1,14 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-04, müşteri şifre sıfırlama)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** Girişte "Şifremi Unuttum" → `/sifremi-unuttum` (kayıtlı/kayıtsız her e-postaya aynı mesaj) → e-postadaki `emailSiteUrl()/sifre-sifirla?token=` → yeni şifre → `/hesap/giris?sifre=guncellendi` + "Şifren değiştirildi" e-postası (WhatsApp). Yalnız müşteri; admin/personel girişine dokunulmadı.
+- **Güvenlik:** 32 bayt token, DB'de SHA-256, 1 saat, tek kullanım; yeni istek eski linkleri kapatır. Hız sınırı 15 dk'da e-posta başına 3, IP başına 10 (`PasswordResetRequest` sayacı, tuzlu özet). Token `src/proxy.ts`'te httpOnly çereze alınıp adres temizlenir (Clarity/GA4/Meta görmez), `Referrer-Policy: no-referrer`, iki sayfa noindex. Şifre değişince tüm oturumlar kapanır: `Customer.passwordChangedAt` JWT'deki değerle her oturum okumasında karşılaştırılır (`customer-auth.ts`). Audit: `CUSTOMER_PASSWORD_RESET_REQUESTED` / `CUSTOMER_PASSWORD_RESET`. Şifre kuralı tek kaynak `src/lib/password-rules.ts` (kayıt da kullanıyor).
+- **Kullanıcı kararı:** sıfırlama e-postası Giden Mailler'e linkiyle kaydedilir, gizleme yok (paneli yalnız site sahibi kullanıyor).
+- **DB (canlı, kullanıcı onaylı, 2026-12-04):** `Customer.passwordChangedAt` (boş), `PasswordResetToken`, `PasswordResetRequest`; `prisma/migrations/20261204000000_sifre_sifirlama/migration.sql` ile `prisma db execute`; `migrate diff` boş. Günlük temizlik cron'u 7 günden eski sıfırlama satırlarını siler.
+- **Test (localhost):** tüm senaryolar geçti (plan dosyasında liste). Canlı DB'de test hesabı `sifre-test@example.com` duruyor, kullanıcı isterse silinecek.
+- **Ayrıntı:** `docs/planlar/SIFRE_SIFIRLAMA_PLANI.md`.
+
 ## KALDIĞIM YER (2026-12-03, Yılsonu İndirimi)
 
 - **Durum (kullanıcı onaylı, commit + push = deploy):** Tüm ürünlerde net %40, yalnız sitede. **Kod canlıya çıkınca kampanya BAŞLAMAZ**; yalnız `/admin/yilsonu-indirimi`'de "Aktif Et" ile başlar, bitişte (varsayılan 31.12.2026 23:59 İstanbul) ya da "Kampanyayı Durdur" ile kapanır. Panel düğmeleri yalnız Vercel'de yazar (localhost'tan basılamaz: ortak DB).

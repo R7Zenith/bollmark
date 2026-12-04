@@ -404,6 +404,10 @@ model Customer {
   marketingEmailAt      DateTime?          // dolu = e-posta onayı var (her değişiklik MarketingConsentLog'a da)
   marketingWhatsappAt   DateTime?          // Faz 2 için toplanır, ilk sürümde ileti yok
   pushPromptDismissedAt DateTime?          // push sorusu reddedildi: 7 gün sorulmaz
+
+  // Sifre sifirlama (docs/planlar/SIFRE_SIFIRLAMA_PLANI.md): giriste JWT'ye yazilir,
+  // DB'deki deger farkliysa oturum gecersiz (sifre degisince tum oturumlar kapanir).
+  passwordChangedAt     DateTime?
 }
 
 // Giris yapmis musterinin cihazlar arasi sepeti (bkz. lib/cart.tsx, api/sepet).
@@ -1116,6 +1120,31 @@ model EmailVerificationToken {
   expiresAt  DateTime
   usedAt     DateTime?
   createdAt  DateTime  @default(now())
+}
+
+// Sifre sifirlama (docs/planlar/SIFRE_SIFIRLAMA_PLANI.md): 32 bayt token, DB'de
+// yalniz SHA-256 ozeti, 1 saat gecerli, tek kullanimlik.
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  customerId String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([customerId])
+}
+
+// Sifre sifirlama istek sayaci (hiz siniri). Kayitli/kayitsiz her istek yazilir;
+// e-posta ve IP tuzlu SHA-256 ozeti olarak saklanir.
+model PasswordResetRequest {
+  id        String   @id @default(cuid())
+  emailHash String
+  ipHash    String
+  createdAt DateTime @default(now())
+
+  @@index([emailHash, createdAt])
+  @@index([ipHash, createdAt])
 }
 
 // Musteriye giden e-postalarin kaydi (admin > Giden Mailler). Admin'e giden

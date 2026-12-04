@@ -13,7 +13,9 @@ export const EMAIL_KINDS = [
   "VERIFICATION",
   "ABANDONED_CART",
   "RESTOCK",
-  "KALP_TOPLA"
+  "KALP_TOPLA",
+  "PASSWORD_RESET",
+  "PASSWORD_CHANGED"
 ] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
@@ -28,7 +30,9 @@ export const emailKindLabel: Record<EmailKind, string> = {
   VERIFICATION: "E-posta doğrulama",
   ABANDONED_CART: "Sepet hatırlatma",
   RESTOCK: "Tekrar stokta",
-  KALP_TOPLA: "Kalp Topla bildirimi"
+  KALP_TOPLA: "Kalp Topla bildirimi",
+  PASSWORD_RESET: "Şifre sıfırlama",
+  PASSWORD_CHANGED: "Şifre değiştirildi"
 };
 
 export function isEmailKind(value: string): value is EmailKind {
