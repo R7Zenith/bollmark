@@ -7,6 +7,7 @@
 - **Görünüm:** Hesabım layout'u: çerçeve kalktı, masaüstünde ince sabit menü (aktif sayfa siyah çizgi), mobilde yatay hap sekmeler; Özet'te tek şerit sayılar (link), boş sipariş durumu, hesap bilgileri özeti. Başlık "Merhaba, {ilk ad}".
 - **Oturum:** müşteri JWT kontrolü artık adı da DB'den tazeler (ad değişince başlık hemen güncellenir); ek sorgu yok.
 - **DB:** değişiklik yok.
+- **Mobil sekme ipucu (ek):** yatay sekmelerde sağda solma + ok (dokununca kayar), solda kaydırınca solma, altta ince kaydırma çubuğu (iOS kendi çubuğunu göstermediği için çizildi). Yalnız taşma varken; masaüstü değişmedi.
 
 ## KALDIĞIM YER (2026-12-04, müşteri şifre sıfırlama)
 
