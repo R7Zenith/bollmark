@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { formatTrMobile } from "@/lib/phone";
 import { requireCustomer } from "@/lib/require-customer";
 import { CONSENT_TEXTS } from "@/lib/kalp-topla/consent-texts";
 import { PushTercihi } from "@/components/kalp-topla/push-tercihi";
@@ -18,20 +20,12 @@ export default async function HesapTercihlerPage({ searchParams }: { searchParam
       {kaydedildi && <p className="mt-4 text-sm text-green-700">Tercihlerin kaydedildi.</p>}
 
       <form action={savePreferences} className="mt-6 max-w-[480px] space-y-6">
-        <div className="space-y-2">
-          <label htmlFor="tercih-phone" className="text-[10px] font-medium uppercase tracking-[1px] text-ink">
-            Telefon (opsiyonel)
-          </label>
-          <input
-            id="tercih-phone"
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            defaultValue={customer?.phone ?? ""}
-            className="h-12 w-full rounded-lg border border-line bg-transparent px-4 text-xs"
-          />
-        </div>
+        <p className="text-xs text-ink/55">
+          Telefon: {customer?.phone ? formatTrMobile(customer.phone) : "eklenmemiş"} ·{" "}
+          <Link href="/hesap/bilgilerim" className="underline hover:text-ink">
+            Hesap Bilgilerim&apos;den değiştir
+          </Link>
+        </p>
         <label className="flex items-start gap-3 text-sm text-ink/80">
           <input
             type="checkbox"

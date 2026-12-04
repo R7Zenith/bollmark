@@ -7,11 +7,12 @@ import { resendVerificationFromWaiting } from "../(auth)/dogrulama-bekleniyor/ac
 export default async function HesapLayout({ children }: { children: React.ReactNode }) {
   const session = await requireCustomer();
   const customerId = session.user!.id!;
-  const customer = await prisma.customer.findUnique({ where: { id: customerId }, select: { name: true, emailVerifiedAt: true } });
+  const customer = await prisma.customer.findUnique({ where: { id: customerId }, select: { name: true, email: true, emailVerifiedAt: true } });
+  const firstName = customer?.name.trim().split(/\s+/)[0] ?? "";
 
   return (
     // Clarity: Hesabim'in tamami maskeli (kisisel bilgiler, bkz. lib/clarity.ts).
-    <div className="mx-auto max-w-[1600px] px-9 py-16" data-clarity-mask="True">
+    <div className="mx-auto max-w-[1280px] px-9 pt-12 pb-20 lg:pt-16" data-clarity-mask="True">
       {customer && !customer.emailVerifiedAt && (
         <form
           action={resendVerificationFromWaiting}
@@ -30,13 +31,18 @@ export default async function HesapLayout({ children }: { children: React.ReactN
         <span className="text-ink">Hesabım</span>
       </nav>
 
-      <h1 className="mt-4 font-display text-[47px] leading-[47px] tracking-[-1.88px]">Merhaba, {customer?.name}!</h1>
+      <header className="mt-6 border-b border-line pb-8 lg:pb-10">
+        <h1 className="font-display text-[36px] leading-[40px] tracking-[-1.4px] lg:text-[47px] lg:leading-[50px] lg:tracking-[-1.88px]">
+          Merhaba, {firstName}
+        </h1>
+        <p className="mt-2 text-sm text-ink/55">{customer?.email}</p>
+      </header>
 
-      <div className="mt-10 flex flex-col lg:flex-row gap-0">
-        <div className="w-full lg:w-[320px] border border-line">
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:mt-12 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
+        <div className="min-w-0 lg:sticky lg:top-36 lg:self-start">
           <HesapNav />
         </div>
-        <div className="flex-1 border border-line lg:border-l-0 p-8 lg:p-12 lg:px-16">{children}</div>
+        <section className="min-w-0">{children}</section>
       </div>
     </div>
   );

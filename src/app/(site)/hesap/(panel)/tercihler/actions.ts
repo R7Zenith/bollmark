@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
 import { requireCustomer } from "@/lib/require-customer";
 import { requestIp } from "@/lib/meta/capi";
 import { setMarketingConsent } from "@/lib/kalp-topla/consent";
@@ -15,8 +14,7 @@ export async function savePreferences(formData: FormData) {
   const customerId = session.user!.id!;
   const ip = requestIp(await headers());
 
-  const phone = String(formData.get("phone") ?? "").trim() || null;
-  await prisma.customer.update({ where: { id: customerId }, data: { phone } });
+  // Telefon artik Hesap Bilgilerim'de (kayit kuraliyla) degisir, burada degil.
   await setMarketingConsent({
     customerId,
     channel: "EMAIL",

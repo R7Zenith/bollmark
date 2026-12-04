@@ -74,16 +74,19 @@ export const customerAuthOptions: NextAuthOptions = {
       // DB'dekiyle ayni degilse hata atilir, NextAuth oturumu bos sayar ve cerezi
       // temizler. Bu tarihten once acilmis oturumlarda pwdAt yok = 0.
       if (token.sub) {
-        const customer = await prisma.customer.findUnique({ where: { id: token.sub }, select: { passwordChangedAt: true } });
+        const customer = await prisma.customer.findUnique({ where: { id: token.sub }, select: { passwordChangedAt: true, name: true } });
         if (!customer || (customer.passwordChangedAt?.getTime() ?? 0) !== (token.pwdAt ?? 0)) {
           throw new Error("Müşteri oturumu geçersiz (şifre değişmiş ya da hesap yok).");
         }
+        // Hesap Bilgilerim'de ad degisirse basliktaki ad yeniden giris beklemeden guncellenir.
+        token.name = customer.name;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user && token.sub) {
         session.user.id = token.sub;
+        session.user.name = token.name;
       }
       return session;
     }

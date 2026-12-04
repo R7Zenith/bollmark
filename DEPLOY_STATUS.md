@@ -1,5 +1,13 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-04, Hesabım yenilendi + Hesap Bilgilerim)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** Yeni `/hesap/bilgilerim`: ad soyad + telefon (kayıt kurallarıyla), şifre değiştir (mevcut şifreyle; diğer cihazlar kapanır, bu cihazda yeni şifreyle otomatik yeniden giriş; "şifren değiştirildi" e-postası; audit `CUSTOMER_PASSWORD_CHANGED`; API `api/hesap/sifre-degistir`). E-posta salt okunur (kullanıcı kararı: değişiklik WhatsApp'tan elle).
+- **Telefon:** İletişim Tercihleri'ndeki doğrulamasız telefon alanı kaldırıldı (tek yer Hesap Bilgilerim).
+- **Görünüm:** Hesabım layout'u: çerçeve kalktı, masaüstünde ince sabit menü (aktif sayfa siyah çizgi), mobilde yatay hap sekmeler; Özet'te tek şerit sayılar (link), boş sipariş durumu, hesap bilgileri özeti. Başlık "Merhaba, {ilk ad}".
+- **Oturum:** müşteri JWT kontrolü artık adı da DB'den tazeler (ad değişince başlık hemen güncellenir); ek sorgu yok.
+- **DB:** değişiklik yok.
+
 ## KALDIĞIM YER (2026-12-04, müşteri şifre sıfırlama)
 
 - **Durum (kullanıcı onaylı, commit + push = deploy):** Girişte "Şifremi Unuttum" → `/sifremi-unuttum` (kayıtlı/kayıtsız her e-postaya aynı mesaj) → e-postadaki `emailSiteUrl()/sifre-sifirla?token=` → yeni şifre → `/hesap/giris?sifre=guncellendi` + "Şifren değiştirildi" e-postası (WhatsApp). Yalnız müşteri; admin/personel girişine dokunulmadı.

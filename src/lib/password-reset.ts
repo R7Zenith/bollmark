@@ -106,8 +106,34 @@ export async function resetPassword(token: string, newPassword: string): Promise
   });
   if (!customer) return "invalid";
 
-  await logAudit({ actorEmail: customer.email, actorRole: "CUSTOMER", action: "CUSTOMER_PASSWORD_RESET", targetType: "Customer", targetId: customer.id });
+  await notifyPasswordChanged(customer, "CUSTOMER_PASSWORD_RESET");
+  return "ok";
+}
+
+// Hesap Bilgilerim > Sifre degistir: mevcut sifre dogruysa yeni sifre yazilir.
+// passwordChangedAt degistigi icin tum oturumlar (bu cihaz dahil) kapanir; form
+// bu cihazda yeni sifreyle yeniden giris yapar. Bekleyen sifirlama linkleri kapanir.
+export async function changePassword(
+  customerId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<"ok" | "wrong-current" | "same"> {
+  const existing = await prisma.customer.findUnique({ where: { id: customerId }, select: { passwordHash: true } });
+  if (!existing || !(await bcrypt.compare(currentPassword, existing.passwordHash))) return "wrong-current";
+  if (currentPassword === newPassword) return "same";
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const now = new Date();
+  const [, customer] = await prisma.$transaction([
+    prisma.passwordResetToken.updateMany({ where: { customerId, usedAt: null }, data: { usedAt: now } }),
+    prisma.customer.update({ where: { id: customerId }, data: { passwordHash, passwordChangedAt: now }, select: { id: true, email: true, name: true } })
+  ]);
+  await notifyPasswordChanged(customer, "CUSTOMER_PASSWORD_CHANGED");
+  return "ok";
+}
+
+async function notifyPasswordChanged(customer: { id: string; email: string; name: string }, action: string) {
+  await logAudit({ actorEmail: customer.email, actorRole: "CUSTOMER", action, targetType: "Customer", targetId: customer.id });
   const mail = passwordChangedEmail({ siteUrl: emailSiteUrl(), firstName: firstName(customer.name) });
   await sendMail({ to: customer.email, ...mail, log: { kind: "PASSWORD_CHANGED" } });
-  return "ok";
 }
