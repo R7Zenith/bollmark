@@ -3,7 +3,9 @@
 // (components/clarity.tsx). consentv2 cagrilmaz, Clarity'nin varsayilan davranisi
 // gecerli. GA4 ve Meta Pixel rizaya bagli kalir (lib/consent.ts).
 // Kimlik bossa (yerel / onizleme) hicbir sey yuklenmez ve bu fonksiyon hicbir sey yapmaz.
-// Kisisel alanlar data-clarity-mask="True" ile maskelenir (odeme, hesap, siparis durumu).
+// KULLANICI KARARI (2026-12-05): kodda maske yok; panelde maskeleme modu "Relaxed".
+// Kart bilgisi sitede girilmiyor (iyzico paymentPageUrl). Ileride sitede kart formu
+// eklenirse o bolum data-clarity-mask="True" ile maskelenmeli.
 
 export const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "";
 

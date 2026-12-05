@@ -58,7 +58,6 @@ export function ForgotPasswordForm() {
           </label>
           <input
             id="sifirlama-email"
-            data-clarity-mask="True"
             name="email"
             type="email"
             autoComplete="email"

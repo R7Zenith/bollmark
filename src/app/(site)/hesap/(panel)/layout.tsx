@@ -11,8 +11,8 @@ export default async function HesapLayout({ children }: { children: React.ReactN
   const firstName = customer?.name.trim().split(/\s+/)[0] ?? "";
 
   return (
-    // Clarity: Hesabim'in tamami maskeli (kisisel bilgiler, bkz. lib/clarity.ts).
-    <div className="mx-auto max-w-[1280px] px-9 pt-12 pb-20 lg:pt-16" data-clarity-mask="True">
+    // Clarity: maskesiz (kullanici karari, bkz. lib/clarity.ts).
+    <div className="mx-auto max-w-[1280px] px-9 pt-12 pb-20 lg:pt-16">
       {customer && !customer.emailVerifiedAt && (
         <form
           action={resendVerificationFromWaiting}

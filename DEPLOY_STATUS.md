@@ -1,5 +1,12 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-05, Clarity maskeleri kaldırıldı)
+
+- **Kullanıcı kararı (KVKK riski bilerek):** Clarity kayıtlarında kart bilgisi dışında hiçbir şey maskelenmiyor. Panelde maskeleme modu "Relaxed"; koddaki 20 `data-clarity-mask` özniteliği (11 dosya) kaldırıldı.
+- **Kart:** sitede kart alanı yok (iyzico `paymentPageUrl` yönlendirmesi), Clarity göremez. Sitede kart formu eklenirse o bölüm `data-clarity-mask="True"` ile maskelenmeli (`lib/clarity.ts` yorumu).
+- **Değişmedi:** rızadan bağımsız yükleme, olaylar, `proxy.ts` token temizliği; admin'de Clarity yok. **DB:** değişiklik yok.
+- **Testler:** tsc temiz, `npm test` 310/310. **Ayrıntı:** `docs/reklam/clarity-maskeleme-kaldirma.md`.
+
 ## KALDIĞIM YER (2026-12-04, Hesabım yenilendi + Hesap Bilgilerim)
 
 - **Durum (kullanıcı onaylı, commit + push = deploy):** Yeni `/hesap/bilgilerim`: ad soyad + telefon (kayıt kurallarıyla), şifre değiştir (mevcut şifreyle; diğer cihazlar kapanır, bu cihazda yeni şifreyle otomatik yeniden giriş; "şifren değiştirildi" e-postası; audit `CUSTOMER_PASSWORD_CHANGED`; API `api/hesap/sifre-degistir`). E-posta salt okunur (kullanıcı kararı: değişiklik WhatsApp'tan elle).

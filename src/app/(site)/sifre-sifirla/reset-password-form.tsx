@@ -65,7 +65,6 @@ export function ResetPasswordForm() {
           </label>
           <input
             id="yeni-sifre"
-            data-clarity-mask="True"
             name="password"
             type="password"
             autoComplete="new-password"
@@ -80,7 +79,6 @@ export function ResetPasswordForm() {
           </label>
           <input
             id="yeni-sifre-tekrar"
-            data-clarity-mask="True"
             name="passwordRepeat"
             type="password"
             autoComplete="new-password"
