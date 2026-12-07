@@ -1,0 +1,62 @@
+{
+  "okunduAt": "2026-12-07T13:32:58.340Z",
+  "kampanyalar": [],
+  "urunler": [
+    {
+      "kod": "7WAK00027EW",
+      "ad": "Cepli Düğmeli Uzun Kollu Kruvaze Uzun Kaşe Kaban",
+      "listeCents": 439000,
+      "eskiCents": 439000,
+      "yeniCents": 263400,
+      "eskiYazi": "4.390 TL",
+      "yeniYazi": "2.634 TL",
+      "gorsel": "urun-1.webp",
+      "gorselEn": 1523,
+      "gorselBoy": 2000,
+      "gorselKaynak": "https://img.bollmark.com/admin-upload/ad2157a8-b094-4d35-ad3c-dc6a383767da-042a483d.webp",
+      "adres": "https://bollmark.com/urunler/cepli-d--meli-uzun-kollu-kruvaze-uzun-ka-e-kaban"
+    },
+    {
+      "kod": "SATEEN 2365-6641",
+      "ad": "Bedene Oturan Kadife Ceket",
+      "listeCents": 279000,
+      "eskiCents": 279000,
+      "yeniCents": 167400,
+      "eskiYazi": "2.790 TL",
+      "yeniYazi": "1.674 TL",
+      "gorsel": "urun-2.webp",
+      "gorselEn": 1200,
+      "gorselBoy": 1800,
+      "gorselKaynak": "https://img.bollmark.com/link-import/sateen-2365-6641-kahve-0-9891c7cf.webp",
+      "adres": "https://bollmark.com/urunler/bedene-oturan-kadife-ceket"
+    },
+    {
+      "kod": "PANAMA X 627-01 B",
+      "ad": "Dar Paça Kot Pantolon - Panama X",
+      "listeCents": 139000,
+      "eskiCents": 139000,
+      "yeniCents": 83400,
+      "eskiYazi": "1.390 TL",
+      "yeniYazi": "834 TL",
+      "gorsel": "urun-3.webp",
+      "gorselEn": 1065,
+      "gorselBoy": 1600,
+      "gorselKaynak": "https://img.bollmark.com/admin-upload/bf-907792-sync-color-main-4fbabd780d80-s177606-e53a2179.webp",
+      "adres": "https://bollmark.com/urunler/panama-x-627-01-b-pantolon"
+    },
+    {
+      "kod": "SA26LE052",
+      "ad": "ILLIONIS Erkek Ayakkabı",
+      "listeCents": 319000,
+      "eskiCents": 319000,
+      "yeniCents": 191400,
+      "eskiYazi": "3.190 TL",
+      "yeniYazi": "1.914 TL",
+      "gorsel": "urun-4.webp",
+      "gorselEn": 1200,
+      "gorselBoy": 1800,
+      "gorselKaynak": "https://img.bollmark.com/slazenger-import/sa26le052-siyah-0-483ceed7.webp",
+      "adres": "https://bollmark.com/urunler/illionis-erkek-ayakkabı"
+    }
+  ]
+}

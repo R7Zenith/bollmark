@@ -1,0 +1,25 @@
+{
+  "name": "fiyat-dusuyor-reels",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bollmark Yılsonu İndirimi - Fiyat düşüyor Reels videosu (Remotion). Siteden ayrı proje.",
+  "scripts": {
+    "urunler": "node --env-file=../../../.env ../../../node_modules/tsx/dist/cli.mjs --tsconfig ../../../tsconfig.json scripts/urunleri-cek.ts",
+    "ses": "node scripts/ses-uret.mjs",
+    "studio": "remotion studio src/index.ts --port 3100",
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/fonts": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

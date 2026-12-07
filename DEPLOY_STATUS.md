@@ -1,5 +1,12 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-07, Fiyat düşüyor Reels videosu)
+
+- **Durum:** Yılsonu İndirimi için 14 sn "Fiyat düşüyor" reklam videosu hazır (Remotion, siteden ayrı proje: `docs/reklam/fiyat-dusuyor-reels/`, kendi package.json'u; site koduna dokunulmadı).
+- **Ürünler:** 7WAK00027EW kaban 4.390→2.634 TL, SATEEN 2365-6641 kadife ceket 2.790→1.674 TL, PANAMA X 627-01 B kot 1.390→834 TL, SA26LE052 ILLIONIS 3.190→1.914 TL (DB'den yalnız okundu, `src/lib/yilsonu.ts` ile). "Ayakkabılarda %20" o gün kapalıydı.
+- **Çıktı:** `out/fiyat-dusuyor-9x16.mp4`, `out/fiyat-dusuyor-4x5.mp4` + iki kapak JPG (out/ gitignore'da, dosyalar `git add -f` ile eklendi). Logo: sitenin `public/logo-white.png`'si.
+- **Sıradaki:** kullanıcı evden videoları alıp Meta'da reklamı paylaşacak. **DB:** değişiklik yok. **Ayrıntı:** `docs/reklam/fiyat-dusuyor-reels/RAPOR.md`.
+
 ## KALDIĞIM YER (2026-12-05, Clarity maskeleri kaldırıldı)
 
 - **Kullanıcı kararı (KVKK riski bilerek):** Clarity kayıtlarında kart bilgisi dışında hiçbir şey maskelenmiyor. Panelde maskeleme modu "Relaxed"; koddaki 20 `data-clarity-mask` özniteliği (11 dosya) kaldırıldı.
