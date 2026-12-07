@@ -8,11 +8,15 @@ import { OrdersFilters } from "@/components/admin/orders-filters";
 import { OrdersTable, type OrderRow } from "@/components/admin/orders-table";
 import { OrdersPeriodSelect } from "@/components/admin/orders-period-select";
 import { OrdersTabs } from "@/components/admin/orders-tabs";
+import { OrderStageLegend } from "@/components/admin/order-stage-badge";
 import { StatCard } from "@/components/admin/stat-card";
 import { Pagination } from "@/components/admin/pagination";
 import { resolvePeriodRange } from "@/lib/order-period";
-import { buildOrdersWhere, resolveTab, broadTabForStatus, type OrderTabKey } from "@/lib/order-query";
+import { buildOrdersWhere, resolveTab, resolveUnpaidSubFilter, tabStages, type OrderTabKey } from "@/lib/order-query";
+import { getOrderStage, orderStageHint, orderStages, orderStageWhere, type OrderStage } from "@/lib/order-stage";
 import { getOrdersSummaryStats } from "@/lib/order-stats";
+import { firstImageUrl, pickCoverImage } from "@/lib/catalog";
+import { optionValue } from "@/lib/variant-attributes";
 import { sweepPayments } from "@/lib/payment/orders/expire";
 
 // Lazy odeme suprumesi iyzico'ya birkac cagri yapabilir
@@ -35,6 +39,42 @@ interface SearchParams {
   sekme?: string;
   sayfa?: string;
   dikkat?: string;
+  odeme?: string;
+}
+
+type ItemSource = {
+  id: string;
+  quantity: number;
+  unitPriceCents: number;
+  product: {
+    name: string;
+    code: string | null;
+    images: { url: string }[];
+    optionImages: { url: string; valueId: string; isCover: boolean }[];
+  };
+  variant: {
+    sku: string;
+    options: { valueId: string; value: { value: string; position: number; attribute: { name: string; isColor: boolean } } }[];
+  } | null;
+};
+
+// Listedeki "Urun Bilgileri" satirlari - gorsel detaydaki gibi: siparisteki rengin vitrin fotografi, yoksa ilk fotograf.
+function orderItemLines(items: ItemSource[]): OrderRow["items"] {
+  return items.map((item) => {
+    const colorValueId = item.variant?.options.find((o) => o.value.attribute.isColor)?.valueId;
+    return {
+      id: item.id,
+      name: item.product.name,
+      image:
+        pickCoverImage(item.product.optionImages.filter((img) => img.valueId === colorValueId))?.url ??
+        firstImageUrl(item.product),
+      sku: item.variant?.sku ?? item.product.code ?? null,
+      color: item.variant ? optionValue(item.variant, "Renk") : "",
+      size: item.variant ? optionValue(item.variant, "Beden") : "",
+      quantity: item.quantity,
+      unitPriceCents: item.unitPriceCents
+    };
+  });
 }
 
 export default async function AdminOrdersPage({
@@ -42,7 +82,7 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const { q, durum, kargoDurum, baslangic, bitis, sort, dir, donem, sekme, sayfa, dikkat } = await searchParams;
+  const { q, durum, kargoDurum, baslangic, bitis, sort, dir, donem, sekme, sayfa, dikkat, odeme } = await searchParams;
   const onlyAttention = dikkat === "1";
   const session = await getServerSession(authOptions);
   const isAdmin = session?.user?.role === "ADMIN";
@@ -79,16 +119,46 @@ export default async function AdminOrdersPage({
   const sortDir: "asc" | "desc" = dir === "asc" ? "asc" : "desc";
   const page = Math.max(1, Number(sayfa) || 1);
   const activeTab: OrderTabKey = resolveTab(sekme);
+  const unpaidSub = activeTab === "odenmeyen" ? resolveUnpaidSubFilter(odeme) : undefined;
+  const now = new Date();
 
   const periodRange = resolvePeriodRange(donem, baslangic, bitis);
-  const listWhere = buildOrdersWhere({ q, durum, kargoDurum, dateRange: periodRange.current, sekme: activeTab, dikkat: onlyAttention });
+  const listWhere = buildOrdersWhere({
+    q,
+    durum,
+    kargoDurum,
+    dateRange: periodRange.current,
+    sekme: activeTab,
+    odeme: unpaidSub,
+    dikkat: onlyAttention,
+    now
+  });
   const badgeWhere = buildOrdersWhere({ q, durum, kargoDurum, dateRange: periodRange.current, dikkat: onlyAttention });
 
-  const [filteredCount, orders, statusGroups, summaryStats, attentionCount] = await Promise.all([
+  const [filteredCount, orders, stageCountList, summaryStats, attentionCount] = await Promise.all([
     prisma.order.count({ where: listWhere }),
     prisma.order.findMany({
       where: listWhere,
-      include: { shipment: true },
+      include: {
+        shipment: true,
+        // Listede urun fotograflari (detaydaki gibi: siparisteki rengin vitrin fotografi, yoksa ilk fotograf)
+        items: {
+          select: {
+            id: true,
+            quantity: true,
+            unitPriceCents: true,
+            product: {
+              select: {
+                name: true,
+                code: true,
+                images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+                optionImages: { orderBy: { position: "asc" }, select: { url: true, valueId: true, isCover: true } }
+              }
+            },
+            variant: { select: { sku: true, options: { select: { valueId: true, value: { select: { value: true, position: true, attribute: { select: { name: true, isColor: true } } } } } } } }
+          }
+        }
+      },
       orderBy:
         sortKey === "orderNumber"
           ? { orderNumber: sortDir }
@@ -100,30 +170,29 @@ export default async function AdminOrdersPage({
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE
     }),
-    prisma.order.groupBy({ by: ["status"], _count: true, where: badgeWhere }),
+    Promise.all(orderStages.map((stage) => prisma.order.count({ where: { AND: [badgeWhere, orderStageWhere(stage, now)] } }))),
     getOrdersSummaryStats(periodRange),
     prisma.order.count({ where: { deletedAt: null, needsAttention: true } })
   ]);
 
-  const tabCounts: Record<OrderTabKey, number> = { tumu: 0, odenmedi: 0, acik: 0, kapatildi: 0 };
-  for (const group of statusGroups) {
-    tabCounts.tumu += group._count;
-    const broadTab = broadTabForStatus(group.status);
-    if (broadTab) tabCounts[broadTab] += group._count;
-  }
+  const stageCounts = Object.fromEntries(orderStages.map((stage, i) => [stage, stageCountList[i]])) as Record<OrderStage, number>;
+  const tabCounts = Object.fromEntries(
+    Object.entries(tabStages).map(([tab, stages]) => [tab, stages.reduce((sum, stage) => sum + stageCounts[stage], 0)])
+  ) as Record<OrderTabKey, number>;
+  const unpaidCounts = { bekleyen: stageCounts.ODEME_BEKLIYOR, yarim: stageCounts.ODEME_YARIM };
 
   const rows: OrderRow[] = orders.map((o) => ({
     id: o.id,
     orderNumber: o.orderNumber,
     customerName: o.customerName,
-    status: o.status,
-    paymentStatus: o.paymentStatus,
+    stage: getOrderStage(o, now),
+    stageHint: orderStageHint(o, now),
+    items: orderItemLines(o.items),
+    city: [o.district, o.city].filter(Boolean).join(" / "),
     needsAttention: o.needsAttention,
     attentionNote: o.attentionNote,
-    shipmentStatus: o.shipment?.status ?? null,
     totalCents: o.totalCents,
-    createdAt: o.createdAt.toISOString(),
-    viewedAt: o.viewedAt ? o.viewedAt.toISOString() : null
+    createdAt: o.createdAt.toISOString()
   }));
 
   const sharedParams = new URLSearchParams();
@@ -136,6 +205,7 @@ export default async function AdminOrdersPage({
     if (bitis) sharedParams.set("bitis", bitis);
   }
   if (sekme) sharedParams.set("sekme", sekme);
+  if (unpaidSub) sharedParams.set("odeme", unpaidSub);
   if (onlyAttention) sharedParams.set("dikkat", "1");
 
   const paginationBaseParams = new URLSearchParams(sharedParams);
@@ -210,7 +280,7 @@ export default async function AdminOrdersPage({
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <OrdersTabs counts={tabCounts} />
+        <OrdersTabs counts={tabCounts} unpaidCounts={unpaidCounts} />
         {(attentionCount > 0 || onlyAttention) && (
           <Link
             href={(() => {
@@ -233,6 +303,10 @@ export default async function AdminOrdersPage({
 
       <div className="mt-4">
         <OrdersFilters />
+      </div>
+
+      <div className="mt-3">
+        <OrderStageLegend />
       </div>
 
       <div className="mt-4">

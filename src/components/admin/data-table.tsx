@@ -32,6 +32,10 @@ interface DataTableProps<T> {
   columnVisibilityStorageKey?: string;
   /** Verilince md altında tablo yerine her satır için bu kart render edilir; tablo yalnızca md ve üstünde görünür. */
   renderMobileCard?: (row: T, ctx: { selected: boolean; toggle: () => void }) => React.ReactNode;
+  /** Verilince satira ek sinif eklenir (or. vurgulu / soluk satir). */
+  getRowClassName?: (row: T) => string;
+  /** Verilince baslik satirina ek sinif eklenir (or. gri zemin). */
+  headerClassName?: string;
 }
 
 export function DataTable<T>({
@@ -46,7 +50,9 @@ export function DataTable<T>({
   emptyDescription,
   emptyAction,
   columnVisibilityStorageKey,
-  renderMobileCard
+  renderMobileCard,
+  getRowClassName,
+  headerClassName = ""
 }: DataTableProps<T>) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<{ key: string; direction: "asc" | "desc" } | null>(initialSort);
@@ -178,7 +184,7 @@ export function DataTable<T>({
         <div className="overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-sm">
           <thead>
-            <tr className="border-b border-admin-border text-left text-xs uppercase tracking-wide text-admin-text-muted">
+            <tr className={`border-b border-admin-border text-left text-xs uppercase tracking-wide text-admin-text-muted ${headerClassName}`}>
               {selectable && (
                 <th className="w-10 px-4 py-3">
                   <input
@@ -222,7 +228,7 @@ export function DataTable<T>({
             {data.map((row) => {
               const id = getRowId(row);
               return (
-                <tr key={id} className="border-b border-admin-border last:border-0 hover:bg-admin-bg/50">
+                <tr key={id} className={`border-b border-admin-border last:border-0 hover:bg-admin-bg/50 ${getRowClassName?.(row) ?? ""}`}>
                   {selectable && (
                     <td className="px-4 py-3">
                       <input

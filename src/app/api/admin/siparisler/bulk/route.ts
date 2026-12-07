@@ -29,9 +29,16 @@ export async function POST(request: NextRequest) {
     const status = body.status as OrderStatus;
     const blocked = await checkManualStatusChange(ids, status);
     if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
+    const now = new Date();
     const orders = await prisma.$transaction(
       ids.map((id) => prisma.order.update({ where: { id }, data: { status } }))
     );
+    // Elle durum degistirilen siparis "gorulmus" sayilir (bkz. lib/order-stage.ts).
+    await prisma.order.updateMany({ where: { id: { in: ids }, viewedAt: null }, data: { viewedAt: now } });
+    // Elle "Odendi": odeme zamani yazilir ki sonradan iptal edilirse "odenmemis" degil "iptal" sayilsin.
+    if (status === "PAID") {
+      await prisma.order.updateMany({ where: { id: { in: ids }, paidAt: null }, data: { paidAt: now } });
+    }
     for (const order of orders) {
       if (status === "CANCELLED") await releaseOrderCoupons(prisma, order.id);
       notifyCustomerStatusChange(order, status).catch((error) =>
@@ -49,6 +56,15 @@ export async function POST(request: NextRequest) {
         detail: `-> ${status} (toplu işlem)`
       });
     }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "MARK_VIEWED" || body.action === "MARK_UNVIEWED") {
+    const viewed = body.action === "MARK_VIEWED";
+    await prisma.order.updateMany({
+      where: { id: { in: ids }, deletedAt: null },
+      data: { viewedAt: viewed ? new Date() : null }
+    });
     return NextResponse.json({ ok: true });
   }
 

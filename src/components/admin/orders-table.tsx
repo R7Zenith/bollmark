@@ -2,32 +2,39 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, ImageOff } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
-import { Badge } from "@/components/admin/badge";
+import { OrderStageBadge } from "@/components/admin/order-stage-badge";
 import type { BulkAction } from "@/components/admin/bulk-action-bar";
 import { useToast } from "@/components/admin/toast";
-import { formatDate, formatPrice } from "@/lib/format";
-import {
-  orderStatusLabel,
-  orderStatusTone,
-  paymentStatusLabel,
-  paymentStatusTone,
-  shipmentStatusLabel,
-  shipmentStatusTone
-} from "@/lib/status";
+import { formatDate, formatPrice, formatTime } from "@/lib/format";
+import { UNPAID_STAGES, type OrderStage } from "@/lib/order-stage";
+
+export interface OrderItemLine {
+  id: string;
+  name: string;
+  image: string | null;
+  sku: string | null;
+  color: string;
+  size: string;
+  quantity: number;
+  unitPriceCents: number;
+}
 
 export interface OrderRow {
   id: string;
   orderNumber: string;
   customerName: string;
-  status: string;
-  paymentStatus: string;
+  /** "Ilce / Il" */
+  city: string;
+  /** Sunucuda getOrderStage ile hesaplanir (saate bagli alt metin hydration'da kaymasin diye) */
+  stage: OrderStage;
+  stageHint: string;
+  items: OrderItemLine[];
   needsAttention: boolean;
   attentionNote: string | null;
-  shipmentStatus: string | null;
   totalCents: number;
   createdAt: string;
-  viewedAt: string | null;
 }
 
 async function bulkRequest(body: Record<string, unknown>) {
@@ -38,6 +45,82 @@ async function bulkRequest(body: Record<string, unknown>) {
   });
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, error: data?.error as string | undefined };
+}
+
+const MAX_ITEM_LINES = 3;
+
+function OrderItemLines({ orderId, items }: { orderId: string; items: OrderItemLine[] }) {
+  if (items.length === 0) return <span className="text-xs text-admin-text-muted">-</span>;
+  const shown = items.slice(0, MAX_ITEM_LINES);
+  const hiddenCount = items.length - shown.length;
+
+  return (
+    <div className="w-[360px] space-y-3">
+      {shown.map((item) => (
+        <div key={item.id} className="flex gap-3">
+          <Link href={`/admin/siparisler/${orderId}`} className="relative shrink-0">
+            {item.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.image}
+                alt={item.name}
+                loading="lazy"
+                className="h-[72px] w-[54px] rounded-md border border-admin-border bg-admin-bg object-cover"
+              />
+            ) : (
+              <span className="flex h-[72px] w-[54px] items-center justify-center rounded-md border border-admin-border bg-admin-bg text-admin-text-muted">
+                <ImageOff size={16} />
+              </span>
+            )}
+            {item.quantity > 1 && (
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-gray-900 px-1.5 text-[10px] font-semibold leading-4 text-white ring-2 ring-admin-surface">
+                ×{item.quantity}
+              </span>
+            )}
+          </Link>
+          <div className="min-w-0 flex-1 text-xs leading-5">
+            <Link
+              href={`/admin/siparisler/${orderId}`}
+              className="line-clamp-2 whitespace-normal text-[13px] font-medium leading-5 text-admin-text hover:text-admin-accent hover:underline"
+            >
+              {item.name}
+            </Link>
+            {item.sku && (
+              <p className="text-admin-text-muted">
+                Stok kodu: <span className="font-mono text-admin-text">{item.sku}</span>
+              </p>
+            )}
+            {(item.color || item.size) && (
+              <p className="text-admin-text-muted">
+                {item.color && (
+                  <>
+                    Renk: <span className="text-admin-text">{item.color}</span>
+                  </>
+                )}
+                {item.color && item.size && <span className="mx-1.5 text-admin-border">|</span>}
+                {item.size && (
+                  <>
+                    Beden: <span className="text-admin-text">{item.size}</span>
+                  </>
+                )}
+              </p>
+            )}
+            <p className="text-admin-text-muted">
+              {item.quantity} adet × <span className="text-admin-text">{formatPrice(item.unitPriceCents)}</span>
+            </p>
+          </div>
+        </div>
+      ))}
+      {hiddenCount > 0 && (
+        <Link
+          href={`/admin/siparisler/${orderId}`}
+          className="inline-flex items-center rounded-md border border-dashed border-admin-border px-2 py-1 text-xs font-medium text-admin-text-muted hover:border-admin-accent hover:text-admin-accent"
+        >
+          +{hiddenCount} ürün daha
+        </Link>
+      )}
+    </div>
+  );
 }
 
 export function OrdersTable({
@@ -72,6 +155,17 @@ export function OrdersTable({
     }
   }
 
+  async function handleViewedChange(ids: string[], viewed: boolean, clearSelection: () => void) {
+    const { ok, error } = await bulkRequest({ ids, action: viewed ? "MARK_VIEWED" : "MARK_UNVIEWED" });
+    if (ok) {
+      showToast(viewed ? "Seçili siparişler görüldü olarak işaretlendi." : "Seçili siparişler yeni olarak işaretlendi.", "success");
+      clearSelection();
+      router.refresh();
+    } else {
+      showToast(error ?? "Bir hata oluştu.", "error");
+    }
+  }
+
   async function handleDelete(ids: string[], clearSelection: () => void) {
     if (!window.confirm("Seçili siparişleri silmek istediğinize emin misiniz?")) return;
     const { ok, error } = await bulkRequest({ ids, action: "DELETE" });
@@ -86,70 +180,66 @@ export function OrdersTable({
 
   const columns: DataTableColumn<OrderRow>[] = [
     {
-      key: "orderNumber",
-      header: "Sipariş No",
+      key: "createdAt",
+      header: "Sipariş Bilgileri",
       sortable: true,
       hideable: false,
-      render: (row) => (
-        <div>
-          <div className="flex items-center gap-2">
-            <Link href={`/admin/siparisler/${row.id}`} className="font-mono font-medium text-admin-text hover:underline">
-              {row.orderNumber}
+      render: (row) => {
+        const totalQuantity = row.items.reduce((sum, item) => sum + item.quantity, 0);
+        return (
+          <div className="w-[190px] space-y-1 whitespace-normal">
+            <Link
+              href={`/admin/siparisler/${row.id}`}
+              className={`block font-mono text-[13px] hover:text-admin-accent hover:underline ${
+                row.stage === "YENI" ? "font-bold text-emerald-700" : "font-semibold text-admin-text"
+              }`}
+            >
+              #{row.orderNumber}
             </Link>
-            {row.viewedAt === null && <Badge tone="green">YENİ SİPARİŞ</Badge>}
-          </div>
-          {row.needsAttention && (
-            <p className="mt-1 max-w-xs text-xs font-medium text-red-700">
-              Dikkat gerekiyor: {row.attentionNote ?? "Ödemede kontrol edilmesi gereken bir durum var."}
+            <p className="text-xs text-admin-text-muted">
+              {formatDate(row.createdAt)} <span className="text-admin-text">{formatTime(row.createdAt)}</span>
             </p>
-          )}
-        </div>
-      )
+            <p className="text-xs text-admin-text-muted">
+              {row.items.length} kalem · {totalQuantity} adet
+            </p>
+            {row.needsAttention && (
+              <p className="flex items-start gap-1 text-xs font-medium text-red-700">
+                <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                {row.attentionNote ?? "Ödemede kontrol edilmesi gereken bir durum var."}
+              </p>
+            )}
+          </div>
+        );
+      }
+    },
+    {
+      key: "items",
+      header: "Ürün Bilgileri",
+      hideable: false,
+      render: (row) => <OrderItemLines orderId={row.id} items={row.items} />
     },
     {
       key: "customerName",
-      header: "Müşteri",
+      header: "Alıcı",
       sortable: true,
       hideable: true,
-      render: (row) => row.customerName
-    },
-    {
-      key: "status",
-      header: "Ödeme Durumu",
-      hideable: true,
       render: (row) => (
-        <Badge tone={orderStatusTone[row.status as keyof typeof orderStatusTone]}>
-          {orderStatusLabel[row.status as keyof typeof orderStatusLabel] ?? row.status}
-        </Badge>
-      )
-    },
-    {
-      key: "paymentStatus",
-      header: "Ödeme",
-      hideable: true,
-      hideOnMobile: true,
-      render: (row) => (
-        <div className="flex flex-wrap items-center gap-1">
-          <Badge tone={paymentStatusTone[row.paymentStatus] ?? "gray"}>
-            {paymentStatusLabel[row.paymentStatus] ?? row.paymentStatus}
-          </Badge>
-          {row.needsAttention && <Badge tone="red">Dikkat</Badge>}
+        <div className="w-[160px] whitespace-normal">
+          <p className="font-medium text-admin-text">{row.customerName}</p>
+          {row.city && <p className="mt-0.5 text-xs text-admin-text-muted">{row.city}</p>}
         </div>
       )
     },
     {
-      key: "shipmentStatus",
-      header: "Kargo Durumu",
-      hideable: true,
-      hideOnMobile: true,
-      render: (row) =>
-        row.shipmentStatus ? (
-          <Badge tone={shipmentStatusTone[row.shipmentStatus as keyof typeof shipmentStatusTone]}>
-            {shipmentStatusLabel[row.shipmentStatus as keyof typeof shipmentStatusLabel] ?? row.shipmentStatus}
-          </Badge>
-        ) : (
-          <Badge tone="gray">Kargo Yok</Badge>
-        )
+      key: "stage",
+      header: "Durum",
+      hideable: false,
+      render: (row) => (
+        <div className="w-[170px] whitespace-normal">
+          <OrderStageBadge stage={row.stage} />
+          <p className="mt-1.5 text-xs leading-5 text-admin-text-muted">{row.stageHint}</p>
+        </div>
+      )
     },
     {
       key: "total",
@@ -157,24 +247,19 @@ export function OrdersTable({
       sortable: true,
       align: "right",
       hideable: false,
-      render: (row) => formatPrice(row.totalCents)
-    },
-    {
-      key: "createdAt",
-      header: "Tarih",
-      sortable: true,
-      hideable: true,
-      hideOnMobile: true,
-      render: (row) => formatDate(row.createdAt)
+      render: (row) => <span className="text-sm font-semibold text-admin-text">{formatPrice(row.totalCents)}</span>
     },
     {
       key: "actions",
-      header: "",
+      header: "İşlem",
       align: "right",
       hideable: false,
       render: (row) => (
-        <Link href={`/admin/siparisler/${row.id}`} className="text-admin-accent hover:underline">
-          Detay
+        <Link
+          href={`/admin/siparisler/${row.id}`}
+          className="inline-flex items-center rounded-md border border-admin-accent px-3 py-1.5 text-xs font-semibold text-admin-accent transition-colors hover:bg-admin-accent hover:text-white"
+        >
+          Siparişi Aç
         </Link>
       )
     }
@@ -182,6 +267,16 @@ export function OrdersTable({
 
   function bulkActions(selectedIds: string[], clearSelection: () => void): BulkAction[] {
     return [
+      {
+        label: "Görüldü Olarak İşaretle",
+        variant: "secondary",
+        onClick: () => handleViewedChange(selectedIds, true, clearSelection)
+      },
+      {
+        label: "Yeni Olarak İşaretle",
+        variant: "secondary",
+        onClick: () => handleViewedChange(selectedIds, false, clearSelection)
+      },
       {
         label: "Ödendi Olarak İşaretle",
         variant: "secondary",
@@ -214,6 +309,16 @@ export function OrdersTable({
       columns={columns}
       data={orders}
       getRowId={(row) => row.id}
+      headerClassName="bg-gray-50 font-semibold text-gray-600"
+      getRowClassName={(row) =>
+        `[&>td]:py-4 [&>td]:align-top ${
+          row.stage === "YENI"
+            ? "bg-emerald-50 hover:bg-emerald-50 [&>td:first-child]:shadow-[inset_3px_0_0_0_#059669]"
+            : UNPAID_STAGES.includes(row.stage)
+              ? "opacity-60"
+              : ""
+        }`
+      }
       selectable
       bulkActions={bulkActions}
       onSortChange={handleSortChange}

@@ -1,5 +1,13 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-07, admin sipariş durumları netleştirildi)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** Admin Siparişler ve Genel Bakış'ta her siparişin tek "Aşama" rozeti var (Yeni, Hazırlanacak, Kargoda, Teslim edildi, Ödeme bekliyor, Ödeme yarım kaldı, İptal/İade, Ödeme incelemede); kural tek yerde: `src/lib/order-stage.ts` (+ test). Ödenmemiş siparişler artık "Yeni" görünmüyor, sayılara/grafiğe/sidebar rozetine girmiyor.
+- **Siparişler:** sekmeler Yeni · Hazırlanacak · Kargoda · Teslim edildi · Ödenmeyen (Bekleyen/Yarım kalan) · İptal/İade · Tümü ("Tümü" ödenmemişleri içermez; eski `sekme=` adresleri yönleniyor). Tablo satıcı paneli düzeninde: Sipariş Bilgileri, ürün fotoğraflı Ürün Bilgileri (stok kodu, renk/beden, adet × fiyat), Alıcı, Durum, Tutar. Toplu "Görüldü / Yeni olarak işaretle".
+- **Görüldü mantığı:** detay yalnız ödenmiş siparişte "görüldü" yazar; ödeme onaylanınca (`reconcile.ts`) `viewedAt` sıfırlanır. Elle "Ödendi" (detay + toplu) artık `paidAt` da yazar (`paymentStatus`'a dokunmaz, Vega etkilenmez).
+- **Dashboard:** üstte 4 iş kartı (Yeni, Hazırlanacak, Kargoda: son 30 gün = Siparişler varsayılanı; Ödemesi yarım kalan: son 7 gün). Sidebar'da yeşil = yeni sipariş (tüm zamanlar), kırmızı = dikkat.
+- **DB:** şema/veri değişikliği yok. **Testler:** `npm test` 316/316, tsc temiz. **Ayrıntı:** `docs/planlar/arsiv/SIPARIS_DURUM_NETLESTIRME_PLANI.md`, `docs/gunluk/2026-12.md`.
+
 ## KALDIĞIM YER (2026-12-07, Fiyat düşüyor Reels videosu)
 
 - **Durum:** Yılsonu İndirimi için 14 sn "Fiyat düşüyor" reklam videosu hazır (Remotion, siteden ayrı proje: `docs/reklam/fiyat-dusuyor-reels/`, kendi package.json'u; site koduna dokunulmadı).

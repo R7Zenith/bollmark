@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { AdminSessionProvider } from "@/components/admin/session-provider";
 import { ToastProvider } from "@/components/admin/toast";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { orderStageWhere } from "@/lib/order-stage";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -20,7 +21,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ? await prisma.contactMessage.count({ where: { status: "YENI" } }).catch(() => 0)
       : 0;
 
-  // Sidebar'daki "Siparişler" rozeti: ödemesinde dikkat gerektiren (needsAttention) siparişler.
+  // Sidebar'daki "Siparişler" rozeti: yeşil = yeni (ödenmiş, görülmemiş) sipariş; yanında kırmızı
+  // küçük sayı = ödemesinde dikkat gerektiren (needsAttention) siparişler. Ödenmemişler sayılmaz.
+  const newOrders = await prisma.order
+    .count({ where: { AND: [orderStageWhere("YENI"), { deletedAt: null }] } })
+    .catch(() => 0);
   const attentionOrders = await prisma.order
     .count({ where: { needsAttention: true, deletedAt: null } })
     .catch(() => 0);
@@ -31,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AdminSessionProvider>
       <ToastProvider>
-        <AdminShell role={session.user?.role} unreadMessages={unreadMessages} attentionOrders={attentionOrders} openReturns={openReturns}>{children}</AdminShell>
+        <AdminShell role={session.user?.role} unreadMessages={unreadMessages} newOrders={newOrders} attentionOrders={attentionOrders} openReturns={openReturns}>{children}</AdminShell>
       </ToastProvider>
     </AdminSessionProvider>
   );

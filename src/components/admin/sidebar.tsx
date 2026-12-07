@@ -128,12 +128,17 @@ function NavLink({
   item,
   isActive,
   onNavigate,
-  badge
+  badge,
+  badgeClassName = "bg-admin-accent",
+  alertCount
 }: {
   item: NavItem;
   isActive: boolean;
   onNavigate?: () => void;
   badge?: number;
+  badgeClassName?: string;
+  /** Ana rozetin yaninda kucuk kirmizi sayi (or. dikkat gerektiren siparisler) */
+  alertCount?: number;
 }) {
   const Icon = item.icon;
   return (
@@ -148,9 +153,21 @@ function NavLink({
     >
       <Icon size={17} />
       {item.label}
-      {badge ? (
-        <span className="ml-auto rounded-full bg-admin-accent px-2 py-0.5 text-xs font-semibold leading-none text-white">
-          {badge}
+      {badge || alertCount ? (
+        <span className="ml-auto flex items-center gap-1">
+          {badge ? (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold leading-none text-white ${badgeClassName}`}>
+              {badge}
+            </span>
+          ) : null}
+          {alertCount ? (
+            <span
+              className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"
+              title="Dikkat gerektiren sipariş"
+            >
+              {alertCount}
+            </span>
+          ) : null}
         </span>
       ) : null}
     </Link>
@@ -160,6 +177,7 @@ function NavLink({
 export function Sidebar({
   role,
   unreadMessages = 0,
+  newOrders = 0,
   attentionOrders = 0,
   openReturns = 0,
   isMobileOpen = false,
@@ -167,6 +185,7 @@ export function Sidebar({
 }: {
   role?: string;
   unreadMessages?: number;
+  newOrders?: number;
   attentionOrders?: number;
   openReturns?: number;
   isMobileOpen?: boolean;
@@ -303,11 +322,13 @@ export function Sidebar({
                           item.href === "/admin/mesajlar"
                             ? unreadMessages
                             : item.href === "/admin/siparisler"
-                              ? attentionOrders
+                              ? newOrders
                               : item.href === "/admin/iadeler"
                                 ? openReturns
                                 : undefined
                         }
+                        badgeClassName={item.href === "/admin/siparisler" ? "bg-emerald-600" : undefined}
+                        alertCount={item.href === "/admin/siparisler" ? attentionOrders : undefined}
                       />
                     ))}
                   </div>

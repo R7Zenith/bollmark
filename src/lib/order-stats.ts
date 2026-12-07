@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatDuration, type PeriodRange } from "@/lib/order-period";
+import { PAID_ORDER_WHERE } from "@/lib/order-stage";
 import { istanbulDateKey as dayKey, istanbulDateKeysBetween as enumerateDayKeys } from "@/lib/format";
 
 interface ReturnItemSnapshot {
@@ -118,11 +119,13 @@ export async function getOrdersSummaryStats(range: PeriodRange): Promise<OrdersS
     shipmentsPrev
   ] = await Promise.all([
     prisma.order.findMany({
-      where: { createdAt: { gte: current.start, lte: current.end }, deletedAt: null },
+      where: { AND: [PAID_ORDER_WHERE, { createdAt: { gte: current.start, lte: current.end }, deletedAt: null }] },
       select: { createdAt: true }
     }),
     hasPrevious
-      ? prisma.order.count({ where: { createdAt: { gte: previous.start, lte: previous.end }, deletedAt: null } })
+      ? prisma.order.count({
+          where: { AND: [PAID_ORDER_WHERE, { createdAt: { gte: previous.start, lte: previous.end }, deletedAt: null }] }
+        })
       : Promise.resolve(0),
     prisma.orderItem.findMany({
       where: { order: { createdAt: { gte: current.start, lte: current.end }, deletedAt: null } },

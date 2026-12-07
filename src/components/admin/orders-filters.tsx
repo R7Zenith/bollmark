@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Filter } from "lucide-react";
 import { SearchInput } from "@/components/admin/search-input";
 import { FilterBar } from "@/components/admin/filter-bar";
-import { orderStatuses, orderStatusLabel, shipmentStatuses, shipmentStatusLabel } from "@/lib/status";
+import { shipmentStatuses, shipmentStatusLabel } from "@/lib/status";
 import { defaultPeriod } from "@/lib/order-period";
 
 const selectClass =
@@ -93,21 +93,6 @@ export function OrdersFilters() {
         </button>
         {panelOpen && (
           <div className="absolute left-0 z-10 mt-1 w-[calc(100vw-2rem)] max-w-72 space-y-3 rounded-md border border-admin-border bg-admin-surface p-4 shadow-lg md:w-72">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-admin-text-muted">Ödeme Durumu</label>
-              <select
-                value={durum}
-                onChange={(e) => updateParam("durum", e.target.value)}
-                className={selectClass}
-              >
-                <option value="">Tüm ödeme durumları</option>
-                {orderStatuses.map((s) => (
-                  <option key={s} value={s}>
-                    {orderStatusLabel[s]}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-admin-text-muted">Kargo Durumu</label>
               <select

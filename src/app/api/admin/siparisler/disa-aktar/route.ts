@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatDate, formatPrice } from "@/lib/format";
 import { orderStatusLabel, shipmentStatusLabel } from "@/lib/status";
-import { buildOrdersWhere, resolveTab } from "@/lib/order-query";
+import { buildOrdersWhere, resolveTab, resolveUnpaidSubFilter } from "@/lib/order-query";
 import { resolvePeriodRange } from "@/lib/order-period";
 
 function csvEscape(value: string): string {
@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
   const sekme = resolveTab(params.get("sekme") ?? undefined);
 
   const { current } = resolvePeriodRange(donem, baslangic, bitis);
-  const where = buildOrdersWhere({ q, durum, kargoDurum, dateRange: current, sekme });
+  const odeme = sekme === "odenmeyen" ? resolveUnpaidSubFilter(params.get("odeme") ?? undefined) : undefined;
+  const where = buildOrdersWhere({ q, durum, kargoDurum, dateRange: current, sekme, odeme });
 
   const orders = await prisma.order.findMany({
     where,

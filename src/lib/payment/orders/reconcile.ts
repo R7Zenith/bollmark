@@ -177,7 +177,8 @@ async function applyPaid(attemptId: string, details: PaidDetails): Promise<PaidO
     await tx.order.update({
       where: { id: order.id },
       data: {
-        ...(late ? {} : { status: "PAID" }),
+        // viewedAt sifirlanir: odenmeden once panelde acilmis siparis de "Yeni" olarak dussun.
+        ...(late ? {} : { status: "PAID", viewedAt: null }),
         paymentStatus: "PAID",
         paymentProvider: "IYZICO",
         paymentMode: attempt.mode,
@@ -350,7 +351,7 @@ export async function finalizeFreeOrder(orderId: string): Promise<void> {
   const won = await prisma.$transaction(async (tx) => {
     const claimed = await tx.order.updateMany({
       where: { id: orderId, status: "PENDING_PAYMENT", paymentStatus: { in: ["UNPAID", "FAILED"] }, totalCents: 0 },
-      data: { status: "PAID", paymentStatus: "PAID", paymentProvider: "NONE", paidAt: new Date(), paidCents: 0, paymentExpiresAt: null }
+      data: { status: "PAID", paymentStatus: "PAID", paymentProvider: "NONE", paidAt: new Date(), paidCents: 0, paymentExpiresAt: null, viewedAt: null }
     });
     if (claimed.count !== 1) return false;
     const items = await tx.orderItem.findMany({ where: { orderId } });

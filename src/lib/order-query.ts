@@ -2,31 +2,45 @@
 // filtre mantığı - tekrarı önlemek için tek yerde tutuluyor.
 import type { Prisma } from "@/generated/prisma/client";
 import type { DateRange } from "@/lib/order-period";
+import { orderStagesWhere, type OrderStage } from "@/lib/order-stage";
 
-export type OrderTabKey = "tumu" | "odenmedi" | "acik" | "kapatildi";
+export type OrderTabKey = "yeni" | "hazirlanacak" | "kargoda" | "teslim" | "odenmeyen" | "iptal" | "tumu";
 
 export const orderTabs: { value: OrderTabKey; label: string }[] = [
-  { value: "tumu", label: "Tümü" },
-  { value: "odenmedi", label: "Ödenmedi" },
-  { value: "acik", label: "Açık" },
-  { value: "kapatildi", label: "Kapatıldı" }
+  { value: "yeni", label: "Yeni" },
+  { value: "hazirlanacak", label: "Hazırlanacak" },
+  { value: "kargoda", label: "Kargoda" },
+  { value: "teslim", label: "Teslim edildi" },
+  { value: "odenmeyen", label: "Ödenmeyen" },
+  { value: "iptal", label: "İptal/İade" },
+  { value: "tumu", label: "Tümü" }
 ];
 
-export const tabStatusMap: Record<Exclude<OrderTabKey, "tumu">, string[]> = {
-  odenmedi: ["PENDING_PAYMENT"],
-  acik: ["PAID", "PREPARING", "SHIPPED"],
-  kapatildi: ["DELIVERED", "CANCELLED", "REFUNDED"]
+// "Tümü" odenmemis siparisleri icermez (gercek siparisler + odemesi incelemede olanlar).
+export const tabStages: Record<OrderTabKey, OrderStage[]> = {
+  yeni: ["YENI"],
+  hazirlanacak: ["HAZIRLANACAK"],
+  kargoda: ["KARGODA"],
+  teslim: ["TESLIM"],
+  odenmeyen: ["ODEME_BEKLIYOR", "ODEME_YARIM"],
+  iptal: ["IPTAL_IADE"],
+  tumu: ["KONTROL", "IPTAL_IADE", "TESLIM", "KARGODA", "YENI", "HAZIRLANACAK"]
 };
 
+// Eski sekme adresleri (yer imleri, eski linkler) bozulmasin.
+const legacyTabs: Record<string, OrderTabKey> = { odenmedi: "odenmeyen", acik: "tumu", kapatildi: "teslim" };
+
 export function resolveTab(sekme: string | undefined): OrderTabKey {
-  return sekme === "odenmedi" || sekme === "acik" || sekme === "kapatildi" ? sekme : "tumu";
+  if (!sekme) return "tumu";
+  if (orderTabs.some((tab) => tab.value === sekme)) return sekme as OrderTabKey;
+  return legacyTabs[sekme] ?? "tumu";
 }
 
-export function broadTabForStatus(status: string): Exclude<OrderTabKey, "tumu"> | null {
-  for (const [tab, statuses] of Object.entries(tabStatusMap)) {
-    if (statuses.includes(status)) return tab as Exclude<OrderTabKey, "tumu">;
-  }
-  return null;
+/** "Ödenmeyen" sekmesindeki alt filtre: bekleyen / yarım kalan */
+export type UnpaidSubFilter = "bekleyen" | "yarim";
+
+export function resolveUnpaidSubFilter(odeme: string | undefined): UnpaidSubFilter | undefined {
+  return odeme === "bekleyen" || odeme === "yarim" ? odeme : undefined;
 }
 
 export interface OrderFilterParams {
@@ -35,14 +49,22 @@ export interface OrderFilterParams {
   kargoDurum?: string;
   dateRange?: DateRange;
   sekme?: OrderTabKey;
+  /** Yalnız "odenmeyen" sekmesinde geçerli */
+  odeme?: UnpaidSubFilter;
   /** true ise yalnizca odeme tarafinda dikkat gerektiren (needsAttention) siparisler */
   dikkat?: boolean;
+  now?: Date;
 }
 
-export function buildOrdersWhere({ q, durum, kargoDurum, dateRange, sekme, dikkat }: OrderFilterParams): Prisma.OrderWhereInput {
-  const statusConditions: Prisma.OrderWhereInput[] = [];
-  if (durum) statusConditions.push({ status: durum });
-  if (sekme && sekme !== "tumu") statusConditions.push({ status: { in: tabStatusMap[sekme] } });
+function stagesFor(sekme: OrderTabKey, odeme: UnpaidSubFilter | undefined): OrderStage[] {
+  if (sekme === "odenmeyen" && odeme) return [odeme === "bekleyen" ? "ODEME_BEKLIYOR" : "ODEME_YARIM"];
+  return tabStages[sekme];
+}
+
+export function buildOrdersWhere({ q, durum, kargoDurum, dateRange, sekme, odeme, dikkat, now }: OrderFilterParams): Prisma.OrderWhereInput {
+  const conditions: Prisma.OrderWhereInput[] = [];
+  if (durum) conditions.push({ status: durum });
+  if (sekme) conditions.push(orderStagesWhere(stagesFor(sekme, odeme), now));
 
   return {
     deletedAt: null,
@@ -56,7 +78,7 @@ export function buildOrdersWhere({ q, durum, kargoDurum, dateRange, sekme, dikka
           ]
         }
       : {}),
-    ...(statusConditions.length ? { AND: statusConditions } : {}),
+    ...(conditions.length ? { AND: conditions } : {}),
     ...(kargoDurum === "YOK" ? { shipment: null } : kargoDurum ? { shipment: { status: kargoDurum } } : {}),
     ...(dateRange?.start || dateRange?.end
       ? { createdAt: { gte: dateRange.start, lte: dateRange.end } }

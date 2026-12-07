@@ -22,6 +22,8 @@ import {
 } from "@/lib/status";
 import { Card } from "@/components/admin/card";
 import { Badge } from "@/components/admin/badge";
+import { OrderStageBadge } from "@/components/admin/order-stage-badge";
+import { getOrderStage } from "@/lib/order-stage";
 import { Button } from "@/components/admin/button";
 import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
 import { Thumb } from "@/components/admin/bundle-product-picker";
@@ -55,6 +57,8 @@ async function setOrderStatus(id: string, status: OrderStatus) {
     const before = await prisma.order.findUnique({ where: { id }, select: { status: true } });
     previousStatus = before?.status;
     const order = await prisma.order.update({ where: { id }, data: { status } });
+    // Elle "Odendi": odeme zamani yazilir ki sonradan iptal edilirse "odenmemis" degil "iptal" sayilsin.
+    if (status === "PAID") await prisma.order.updateMany({ where: { id, paidAt: null }, data: { paidAt: new Date() } });
     if (status === "CANCELLED") await releaseOrderCoupons(prisma, id);
     notifyCustomerStatusChange(order, status).catch((error) =>
       console.error("Sipariş durum bildirimi maili başarısız:", error)
@@ -75,6 +79,13 @@ async function setOrderStatus(id: string, status: OrderStatus) {
   }
   const anchor = status === "SHIPPED" ? "#kargo" : "";
   redirect(`/admin/siparisler/${id}?basarili=durum-guncellendi${anchor}`);
+}
+
+// Detay sayfasi acilinca siparis yeniden "gorulmus" sayilacagi icin listeye donulur.
+async function markOrderUnviewed(id: string) {
+  "use server";
+  await prisma.order.update({ where: { id }, data: { viewedAt: null } });
+  redirect("/admin/siparisler?sekme=yeni");
 }
 
 async function updateShipmentAction(id: string, formData: FormData) {
@@ -214,9 +225,13 @@ export default async function OrderDetailPage({
     return ` · ${coupon.code}${expiredOnRefund ? " · süresi dolduğu için geri yüklenmedi" : ""}`;
   };
 
-  if (order.viewedAt === null && !isDeleted) {
-    await prisma.order.update({ where: { id: order.id }, data: { viewedAt: new Date() } });
+  // Yalniz odenmis (Yeni asamasindaki) siparis acilinca "gorulmus" sayilir; odenmemis siparisi
+  // acmak, sonradan odenirse "Yeni" dusmesini engellemesin.
+  if (getOrderStage(order) === "YENI" && !isDeleted) {
+    order.viewedAt = new Date();
+    await prisma.order.update({ where: { id: order.id }, data: { viewedAt: order.viewedAt } });
   }
+  const stage = getOrderStage(order);
 
   const status = order.status as OrderStatus;
   const nextStatusAction =
@@ -278,7 +293,17 @@ export default async function OrderDetailPage({
       <OrderFeedback basarili={basarili} hata={hata} mesaj={mesaj} />
 
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-admin-text">Sipariş {order.orderNumber}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-semibold text-admin-text">Sipariş {order.orderNumber}</h1>
+          <OrderStageBadge stage={stage} />
+          {stage === "HAZIRLANACAK" && order.status === "PAID" && !isDeleted && (
+            <form action={markOrderUnviewed.bind(null, order.id)}>
+              <button type="submit" className="text-xs font-medium text-admin-accent hover:underline">
+                Yeni olarak işaretle
+              </button>
+            </form>
+          )}
+        </div>
         <p className="text-sm text-admin-text-muted">{formatDate(order.createdAt)}</p>
       </div>
 

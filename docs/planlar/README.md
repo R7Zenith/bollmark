@@ -63,6 +63,7 @@ içindeki her alt maddenin tek tek doğrulandığı anlamına gelmez.
 ### Uygulandı
 
 - `ADMIN_PANEL_PLAN.md`
+- `SIPARIS_DURUM_NETLESTIRME_PLANI.md` (2026-12-07: tek "Aşama" rozeti, yeni sekmeler, dashboard iş kartları, sidebar yeni sipariş rozeti; listeye ürün fotoğrafları eklendi)
 - `AKTIF_SEPETLER_PLANI.md` (2026-11-23: Faz 1 + Terk Edilmiş Sepetler'de "Üye Sepetleri"; Faz 2 yapılmadı)
 - `KALP_TOPLA_HERO_CAROUSEL_PLANI.md` (2026-11-09)
 - `MENU_KALP_TOPLA_BUTONU_VE_TREND_PLANI.md` (2026-11-16)
