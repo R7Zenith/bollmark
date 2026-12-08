@@ -288,8 +288,10 @@ async function handleVaryasyonGuncelle(rawBody: string) {
   // Vega'nin henuz almadigi (SetSiparisDurum ile onaylamadigi) odenmis
   // siparisler: site stogu odeme aninda zaten dustu, Vega ise siparisi alinca ayiriyor. Aradaki surede gelen Vega
   // degeri bu adetleri icermiyor; dusulmezse satilan urun stoga geri yazilir
-  // (bkz. VEGA_SIPARIS_AKTARIM_PLANI.md bolum 5). 24 saat ust sinir: Vega hic
-  // cekmezse dusum sonsuza kadar surmesin.
+  // (bkz. VEGA_SIPARIS_AKTARIM_PLANI.md bolum 5). 30 dk ust sinir: Vega
+  // siparisleri 15 dk'da bir cekip stoktan dusuyor ama 25.10.2026'dan beri
+  // SetSiparisDurum onayi gondermiyor (vegaFetchedAt bos kaliyor). Sinir uzun
+  // olunca Vega'nin zaten dustugu adet sitede ikinci kez dusuyordu (2026-12-08).
   const pending = await prisma.orderItem.aggregate({
     _sum: { quantity: true },
     where: {
@@ -299,7 +301,7 @@ async function handleVaryasyonGuncelle(rawBody: string) {
         vegaFetchedAt: null,
         paymentStatus: "PAID",
         status: { in: VEGA_AKTIF_DURUMLAR },
-        paidAt: { gte: new Date(Math.max(VEGA_SIPARIS_BASLANGIC.getTime(), Date.now() - 24 * 60 * 60 * 1000)) }
+        paidAt: { gte: new Date(Math.max(VEGA_SIPARIS_BASLANGIC.getTime(), Date.now() - 30 * 60 * 1000)) }
       }
     }
   });
