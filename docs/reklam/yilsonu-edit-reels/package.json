@@ -1,0 +1,26 @@
+{
+  "name": "yilsonu-edit-reels",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bollmark Yılsonu İndirimi - Edit Reels videosu (Remotion). Siteden ayrı proje.",
+  "scripts": {
+    "hazirla": "node scripts/hazirla.mjs",
+    "ses": "node scripts/ses-uret.mjs",
+    "studio": "remotion studio src/index.ts --port 3101",
+    "render": "node scripts/render.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.2.5",
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/jost": "^5.3.1",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/fonts": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

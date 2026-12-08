@@ -1,5 +1,12 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-09, Yılsonu "Edit" Reels videosu)
+
+- **Durum:** Yılsonu İndirimi için 14 sn "Edit" reklam videosu hazır (Remotion, siteden ayrı proje: `docs/reklam/yilsonu-edit-reels/`, kendi package.json'u; site koduna ve DB'ye dokunulmadı).
+- **İçerik:** 16 fotoğraflı kâğıt baskı ızgarası (yavaş, yan yana tekrarsız değişim) → yaklaşma → 4 ürün tam ekran (2'şer sn) + "NET %40 · TÜM ÜRÜNLERDE · 31 ARALIK'A KADAR" → kırık beyaz kapanış: siyah logo, kırmızı "%40 İNDİRİM", BOLLMARK.COM, kargo notu. Müzik bu videoya özel, kodla yazıldı (-14 LUFS); ses efekti yok.
+- **Çıktı:** `out/yilsonu-edit-{9x16,4x5}.mp4` (müzikli), `out/yilsonu-edit-{9x16,4x5}-sessiz.mp4` (ses izi yok) + 4 kapak JPG (out/ gitignore'da, `git add -f` ile eklendi).
+- **Sıradaki:** kullanıcı dükkandan videoları alıp Meta'da yayınlayacak. **Ayrıntı:** `docs/reklam/yilsonu-edit-reels/RAPOR.md`, `docs/gunluk/2026-12.md`.
+
 ## KALDIĞIM YER (2026-12-07, admin sipariş durumları netleştirildi)
 
 - **Durum (kullanıcı onaylı, commit + push = deploy):** Admin Siparişler ve Genel Bakış'ta her siparişin tek "Aşama" rozeti var (Yeni, Hazırlanacak, Kargoda, Teslim edildi, Ödeme bekliyor, Ödeme yarım kaldı, İptal/İade, Ödeme incelemede); kural tek yerde: `src/lib/order-stage.ts` (+ test). Ödenmemiş siparişler artık "Yeni" görünmüyor, sayılara/grafiğe/sidebar rozetine girmiyor.
