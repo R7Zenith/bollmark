@@ -37,6 +37,7 @@
   ],
   "exclude": [
     "node_modules",
-    "docs/reklam/fiyat-dusuyor-reels"
+    "docs/reklam/fiyat-dusuyor-reels",
+    "docs/reklam/yilsonu-edit-reels"
   ]
 }
