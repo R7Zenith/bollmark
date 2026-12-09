@@ -43,7 +43,8 @@ export function OrdersTabs({
   }
 
   return (
-    <div className="space-y-2">
+    // max-w-full: flex-wrap satirinda icerik kadar genislemesin, mobilde sekmeler kendi icinde kaysin.
+    <div className="max-w-full space-y-2">
       <div className="flex items-center gap-1 overflow-x-auto border-b border-admin-border">
         {orderTabs.map((tab) => {
           const isActive = active === tab.value;
