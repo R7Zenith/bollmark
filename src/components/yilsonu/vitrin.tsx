@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { YILSONU_NAME, YILSONU_PATH, YILSONU_PERCENT, yilsonuEndLabel, yilsonuStatusAt, type YilsonuState } from "@/lib/yilsonu";
-import { CampaignCountdown } from "@/components/home/campaign-countdown";
 import { formatPrice } from "@/lib/format";
 import { SHIPPING_THRESHOLD_CENTS } from "@/lib/shipping";
 import { useEfsaneNow, useYilsonu } from "@/components/efsane-cuma/efsane-context";
-import { YilsonuMuhur, YILSONU_COLORS } from "./muhur";
+import { YILSONU_COLORS } from "./muhur";
 
 // Yilsonu Indirimi vitrin yazilari: yalniz kampanya aktifken (tarayici saatiyle) gorunur.
 // Gorsel kimlik: gece mavisi zemin + sampanya altini "%40" muhru (muhur.tsx);
@@ -37,49 +36,36 @@ export function YilsonuSerit() {
   );
 }
 
-// Ana sayfanin en ustundeki genis bant (header saydam: hero gibi ustune biner).
-// Metin sola yasli; muhur sagda (mobilde ustte sagda) ve sayfa acilisinda bir kez "basilir".
+// Ana sayfanin en ustundeki dar serit (header saydam: ustune biner; ust 112px = 40px serit + 72px header).
+// Altindaki hero kampanya videosu (home-hero.tsx); videoyu asagi itmesin diye tek satir (kullanici istegi, 9 Aralik).
 export function YilsonuAnasayfaBandi() {
   const { active, state } = useYilsonu();
   if (!active || !state) return null;
   return (
     <section
       data-nosnippet
-      className="relative overflow-hidden px-6 pb-14 pt-[128px] text-white md:px-16 md:pb-20 md:pt-[160px]"
-      style={{ backgroundColor: YILSONU_COLORS.night }}
+      className="relative border-b px-5 pb-3 pt-[124px] text-white md:px-16 md:pb-4 md:pt-[128px]"
+      style={{ backgroundColor: YILSONU_COLORS.night, borderColor: `${YILSONU_COLORS.gold}66` }}
     >
-      {/* Ince sampanya cerceve: bandi bir hediye kartina benzetir. Ustu saydam header'in (serit + 72px) altindan baslar. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-3 bottom-3 top-[120px] border md:inset-x-5 md:bottom-5 md:top-[132px]"
-        style={{ borderColor: `${YILSONU_COLORS.gold}66` }}
-      />
-      <div className="relative mx-auto flex max-w-6xl flex-col-reverse gap-6 md:flex-row md:items-center md:justify-between md:gap-12">
-        <div className="max-w-2xl">
-          <p className="text-sm" style={{ color: YILSONU_COLORS.champagne }}>
-            {yilsonuEndLabel(state.endsAt)}&apos;a kadar
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+        <div className="min-w-0 md:flex md:items-baseline md:gap-5">
+          <h2 className="font-campaign text-[22px] font-normal uppercase leading-none tracking-[0.5px] md:text-[30px]">Yılsonu İndirimi</h2>
+          <p className="mt-1.5 text-[12px] md:mt-0 md:text-sm" style={{ color: YILSONU_COLORS.champagne }}>
+            Tüm ürünlerde sepette %{YILSONU_PERCENT} indirim · {yilsonuEndLabel(state.endsAt)}&apos;a kadar
           </p>
-          <h2 className="mt-3 font-campaign text-[64px] font-normal uppercase leading-[1.08] tracking-[0.5px] md:text-[128px]">Yılsonu İndirimi</h2>
-          <p className="mt-4 font-campaign text-[26px] font-normal uppercase leading-tight tracking-[0.5px] md:text-[40px]" style={{ color: YILSONU_COLORS.champagne }}>
-            Tüm ürünlerde sepette %{YILSONU_PERCENT} indirim
-          </p>
-          <div style={{ color: YILSONU_COLORS.ice }}>
-            <CampaignCountdown endsAt={state.endsAt} listClassName="justify-start" mutedClassName="text-white/60" />
-          </div>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link
-              href="/urunler"
-              className="inline-flex items-center rounded-full px-8 py-3.5 text-sm font-semibold transition hover:bg-white"
-              style={{ backgroundColor: YILSONU_COLORS.champagne, color: YILSONU_COLORS.night }}
-            >
-              Alışverişe başla
-            </Link>
-            <Link href={YILSONU_PATH} className="text-sm text-white/80 underline underline-offset-4 hover:text-white">
-              Kampanya koşulları
-            </Link>
-          </div>
         </div>
-        <YilsonuMuhur size="xl" stamp className="self-end md:self-center" />
+        <div className="flex shrink-0 items-center gap-5">
+          <Link href={YILSONU_PATH} className="hidden text-sm text-white/80 underline underline-offset-4 hover:text-white md:inline">
+            Kampanya koşulları
+          </Link>
+          <Link
+            href="/urunler"
+            className="inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold transition hover:bg-white md:px-6 md:py-2.5 md:text-sm"
+            style={{ backgroundColor: YILSONU_COLORS.champagne, color: YILSONU_COLORS.night }}
+          >
+            Alışverişe başla
+          </Link>
+        </div>
       </div>
     </section>
   );

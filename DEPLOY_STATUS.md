@@ -1,5 +1,12 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-09, ana sayfa Yılsonu video hero'su)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** Yılsonu İndirimi aktifken ana sayfa hero'su yalnız kampanya videosu (`src/components/home/hero-yilsonu-video.tsx`): masaüstünde 16:9, mobilde 9:16 döngü videosu, sessiz, autoplay, "hareketi azalt"a bakılmaz; poster ilk kare; tıklayınca /urunler; pencere 80svh (video oranı aynı, üst/alt kırpılır). Kampanya bitince eski slaytlar kendiliğinden döner.
+- **Bant:** `YilsonuAnasayfaBandi` dar tek satır şeride döndü (başlık, sepette %40 · bitiş, Alışverişe başla); büyük mühür ve geri sayım kaldırıldı.
+- **Dosyalar:** `public/anasayfa/yilsonu/` (2 mp4 + 2 webp poster, ~5,9 MB). Video kaynağı ve 16:9 reklam sürümü: `docs/reklam/yilsonu-edit-reels/` (out/ gitignore'da, `git add -f`).
+- **Sıradaki:** kullanıcı canlıda kontrol edecek; mobilde tam ekran isterse yükseklik tek satır. **DB:** değişiklik yok. **Ayrıntı:** `docs/reklam/yilsonu-edit-reels/RAPOR.md`, `ANASAYFA-VIDEO-PLANI.md`.
+
 ## KALDIĞIM YER (2026-12-09, Yılsonu "Edit" Reels videosu)
 
 - **Durum:** Yılsonu İndirimi için 14 sn "Edit" reklam videosu hazır (Remotion, siteden ayrı proje: `docs/reklam/yilsonu-edit-reels/`, kendi package.json'u; site koduna ve DB'ye dokunulmadı).

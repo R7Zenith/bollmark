@@ -2,8 +2,9 @@
 
 import { Fragment, type ReactNode } from "react";
 import { visibleSlides, type HomeSlideData } from "@/lib/home-slides";
-import { useEfsane, useEfsaneNow } from "@/components/efsane-cuma/efsane-context";
+import { useEfsane, useEfsaneNow, useYilsonu } from "@/components/efsane-cuma/efsane-context";
 import { HeroCarousel } from "./hero-carousel";
+import { HeroYilsonuVideo } from "./hero-yilsonu-video";
 import { HomeSlideView } from "./home-slide";
 
 // Anasayfa hero'su: hangi slaytin gorunecegine tarayici saatiyle dakika
@@ -14,7 +15,10 @@ import { HomeSlideView } from "./home-slide";
 export function HomeHero({ slides, kalpSlide }: { slides: HomeSlideData[]; kalpSlide: ReactNode | null }) {
   const now = useEfsaneNow();
   const { kalpPaused } = useEfsane();
+  const { active: yilsonuActive } = useYilsonu();
   if (now === null) return null;
+  // Yilsonu Indirimi suresince hero yalniz kampanya videosu (diger slaytlar ve kontroller yok).
+  if (yilsonuActive) return <HeroYilsonuVideo />;
   const visible = visibleSlides(slides, now, { live: kalpSlide !== null, paused: kalpPaused });
   if (visible.length === 0) return null;
   return (

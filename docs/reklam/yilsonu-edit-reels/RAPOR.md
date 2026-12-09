@@ -74,3 +74,56 @@ npm run render    # 4 MP4 + 4 kapak JPG -> out/
 - Kapanıştaki kargo notu ("1.500 TL ve üzeri siparişte kargo ücretsiz") kullanıcının "böyle renderla" onayıyla kaldı; istenirse çıkarılabilir.
 - 4:5 kırpması da aynı onayla olduğu gibi bırakıldı.
 - Açık bej zeminlerde beyaz ince yazının okunurluğu, istendiği gibi yalnız hafif gölgeyle sağlanıyor. Daha güçlü okunurluk istenirse hafif bir koyulaştırma eklenebilir.
+
+## 16:9 sürümü ve ana sayfa döngüleri (9 Aralık, 2. iş)
+
+Mevcut 9:16 / 4:5 kompozisyonları ve çıktıları değişmedi. Değişiklikten önce ve sonra alınan karelerle kontrol edildi; ızgara render'ı kendi içinde de bit düzeyinde deterministik değil, ama görsel olarak aynı.
+
+Kullanıcı kararları: eğim mevcut hafif değerde (±0,8–2,6°), tempo 2 sn, metin "31 ARALIK'A KADAR", kapanış mevcut kırık beyaz kart. Brief'teki ±20°, 0,5 sn, "23:59" ve zümrüt kapanış uygulanmadı.
+
+- **YilsonuEdit16x9** (1920×1080, müzikli, 14 sn, mevcut müzik aynen oturuyor):
+  - Izgara 8×3: 2:3 hücreler ekranı kaplıyor. 8×2 ekranı kaplamıyor; karşılaştırma için `Onizleme/Yatay8x2` kompozisyonu var.
+  - Izgara planı `src/plan-yatay.ts` dosyasında: aynı tohum, aynı kurallar, ayrı üreteç (plan.ts'nin dizisi değişmiyor).
+  - Yakınlaşma, hedef hücreyi ilk üçlünün ortasına indiriyor.
+  - Akış 4 kare × 2 sn; her karede yan yana 3 foto (~635×1080, 7 px kırık beyaz boşluk). Her karede 3 farklı ürün, cinsiyet K-E-K / E-K-E sırayla, 12 yuvada foto tekrarı yok.
+  - Yazı 210 / 31 px, tam ortada.
+- **Anasayfa16x9 / Anasayfa9x16** (sessiz, kapanışsız, 342 kare = 11,4 sn):
+  - Kapanış yerine yakınlaşmanın tersi: son foto, 0. karedeki ızgarada bulunduğu hücreye 18 karede (aynı eğri) geri çekiliyor. Son kare ilk kareden bir adım önce olduğu için döngü dikişsiz (MP4'ün ilk ve son karesi karşılaştırılarak kontrol edildi).
+  - Mobil (9:16) akışı kullanıcı isteğiyle 4 × 2 sn yerine 8 ürün × 1 sn, tek tam ekran foto (`src/plan-mobil.ts`). 8 ürünün her biri bir kez, K/E sırayla. Arada denenen 2×2 düzen kullanıcı istemediği için kaldırıldı.
+- Kod: `Edit.tsx`'e `yatay`, `dongu`, `mobil` seçenekleri eklendi; varsayılanlarla eski davranış aynı. Yeni kompozisyonlar `Root.tsx`'te.
+- Render: `npm run render:anasayfa` (`scripts/render-anasayfa.mjs`).
+  - Ana sayfa videoları önce CRF 12 ile ara dosya olarak alınıyor, sonra libx264 slow ile yeniden kodlanıyor: yuv420p (TV aralığı, bt709), High profil, faststart, ses yok. CRF 22'den başlıyor, 4 MB altına inene kadar artırılıyor (ikisi de ilk denemede altında kaldı).
+  - Posterler 0. kare, JPG ve WebP.
+
+### Çıktılar
+
+- out/yilsonu-edit-16x9.mp4: 1920×1080, AAC müzikli, kapanışlı, 14,0 sn, 3,9 MB (+ yilsonu-edit-16x9-kapak.jpg)
+- out/yilsonu-edit-16x9-anasayfa.mp4: 1920×1080, sessiz, döngü, 11,4 sn, 2,8 MB
+- out/yilsonu-edit-9x16-anasayfa.mp4: 1080×1920, sessiz, döngü, 11,4 sn, 2,6 MB
+- out/yilsonu-edit-{16x9,9x16}-anasayfa-poster.{jpg,webp}
+- onizleme/16x9-*.jpg, onizleme/9x16-mobil-*.jpg: onay kareleri
+
+### Notlar
+
+- `out/` .gitignore'da; önceki çıktılar gibi bunlar da commit'e `git add -f` ile alınmalı.
+- 16:9'da yazı yan fotoğraflara taşıyor, ince boşluk çizgileri harflerin içinden geçiyor (kullanıcı bu haliyle onayladı).
+- Mobil ana sayfada ekran 9:16'dan darsa (çoğu telefon) "NET %40"ın kenarları kesilebilir; bkz. ANASAYFA-VIDEO-PLANI.md 4. bölüm.
+- Ana sayfaya yerleştirme önerisi: ANASAYFA-VIDEO-PLANI.md.
+
+## Siteye yerleştirme (9 Aralık, kullanıcı kararlarıyla)
+
+- Kararlar: tıklayınca /urunler açılsın; yeniden render yok; kampanya aktifken hero'da yalnız video olsun; %40 bandı dar bir şeride dönsün.
+- `public/anasayfa/yilsonu/`: iki ana sayfa videosu ve iki WebP poster (~5,9 MB).
+- `src/components/home/hero-yilsonu-video.tsx` (yeni):
+  - Ekranda önce `<picture>` poster gösteriliyor; video kaynağı mount'tan sonra 768 px kırılımına göre seçiliyor.
+  - Video muted, loop, playsInline, autoPlay; poster oynamaya başlayınca solarak videoya geçiyor.
+  - "Hareketi azalt" tercihine bakılmıyor, video her durumda oynuyor (kullanıcı isteği).
+  - Slaytın tamamı /urunler bağlantısı. Pencere yüksekliği 80svh: video oranı aynı, üstten/alttan kırpılır (kullanıcı isteği).
+- `home-hero.tsx`: `useYilsonu().active` iken yalnız bu slayt; diğer slaytlar ve carousel kontrolleri gösterilmiyor.
+- `yilsonu/vitrin.tsx` → `YilsonuAnasayfaBandi`:
+  - Tek satırlık şerit: başlık, "sepette %40 · bitiş" ve "Alışverişe başla"; masaüstünde ek olarak "Kampanya koşulları".
+  - Büyük mühür, geri sayım ve çerçeve kaldırıldı.
+  - Üstteki 112 px'lik pay (40 px şerit + 72 px saydam header) aynen korundu.
+- Veritabanı şeması ve verisi değişmedi.
+- tsc ve eslint temiz. Tarayıcıda kullanıcı kontrol edecek.
+- Kullanılmayan kalanlar: `YilsonuMuhur`'un `xl` boyutu, `stamp` seçeneği ve globals.css'teki `.yilsonu-stamp` artık kullanılmıyor (silinmedi).
