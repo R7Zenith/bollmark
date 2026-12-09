@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ImageOff } from "lucide-react";
+import { AlertTriangle, ExternalLink, ImageOff, Truck } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
 import { OrderStageBadge } from "@/components/admin/order-stage-badge";
 import type { BulkAction } from "@/components/admin/bulk-action-bar";
@@ -21,6 +21,64 @@ export interface OrderItemLine {
   unitPriceCents: number;
 }
 
+export interface OrderShipmentLine {
+  /** Logo icin taninan firma; null ise carrierName yazi olarak gosterilir */
+  carrier: "YURTICI" | "HEPSIJET" | null;
+  carrierName: string;
+  trackingCode: string | null;
+  trackingUrl: string | null;
+}
+
+const carrierLogo = {
+  YURTICI: { src: "/shipping/yurtici-kargo.svg", alt: "Yurtiçi Kargo", className: "h-4" },
+  HEPSIJET: { src: "/shipping/hepsijet.png", alt: "HepsiJET", className: "h-3.5" }
+} as const;
+
+// Kutu rengi asamaya gore: yoldaki kargo mavi, teslim edilen yesil, digerleri notr.
+const shipmentTone: Partial<Record<OrderStage, { box: string; icon: string }>> = {
+  KARGODA: { box: "border-indigo-200 bg-indigo-50/60", icon: "bg-indigo-100 text-indigo-600" },
+  TESLIM: { box: "border-emerald-200 bg-emerald-50/60", icon: "bg-emerald-100 text-emerald-600" }
+};
+const neutralShipmentTone = { box: "border-admin-border bg-admin-surface", icon: "bg-admin-bg text-admin-text-muted" };
+
+function ShipmentTracking({ shipment, stage }: { shipment: OrderShipmentLine; stage: OrderStage }) {
+  const logo = shipment.carrier ? carrierLogo[shipment.carrier] : null;
+  const tone = shipmentTone[stage] ?? neutralShipmentTone;
+  return (
+    <div className={`inline-flex items-center gap-2.5 rounded-md border px-2.5 py-2 ${tone.box}`}>
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tone.icon}`}>
+        <Truck size={16} strokeWidth={1.75} />
+      </span>
+      <div className="flex flex-col items-start">
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- kucuk statik logo
+        <img src={logo.src} alt={logo.alt} className={`${logo.className} w-auto`} />
+      ) : (
+        <p className="text-xs font-semibold text-admin-text">{shipment.carrierName || "Kargo"}</p>
+      )}
+      {shipment.trackingCode ? (
+        shipment.trackingUrl ? (
+          <a
+            href={shipment.trackingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Kargo takibini aç"
+            className="mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-admin-accent hover:underline"
+          >
+            {shipment.trackingCode}
+            <ExternalLink size={11} className="shrink-0" />
+          </a>
+        ) : (
+          <p className="mt-1.5 font-mono text-[11px] text-admin-text">{shipment.trackingCode}</p>
+        )
+      ) : (
+        <p className="mt-1.5 text-[11px] text-admin-text-muted">Takip no bekleniyor</p>
+      )}
+      </div>
+    </div>
+  );
+}
+
 export interface OrderRow {
   id: string;
   orderNumber: string;
@@ -30,6 +88,7 @@ export interface OrderRow {
   /** Sunucuda getOrderStage ile hesaplanir (saate bagli alt metin hydration'da kaymasin diye) */
   stage: OrderStage;
   stageHint: string;
+  shipment: OrderShipmentLine | null;
   items: OrderItemLine[];
   needsAttention: boolean;
   attentionNote: string | null;
@@ -237,9 +296,16 @@ export function OrdersTable({
       render: (row) => (
         <div className="w-[170px] whitespace-normal">
           <OrderStageBadge stage={row.stage} />
-          <p className="mt-1.5 text-xs leading-5 text-admin-text-muted">{row.stageHint}</p>
+          {row.stageHint && <p className="mt-1.5 text-xs leading-5 text-admin-text-muted">{row.stageHint}</p>}
         </div>
       )
+    },
+    {
+      key: "shipment",
+      header: "Kargo",
+      hideable: true,
+      render: (row) =>
+        row.shipment ? <ShipmentTracking shipment={row.shipment} stage={row.stage} /> : <span className="text-xs text-admin-text-muted">—</span>
     },
     {
       key: "total",

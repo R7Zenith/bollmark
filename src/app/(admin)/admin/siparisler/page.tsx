@@ -18,6 +18,7 @@ import { getOrdersSummaryStats } from "@/lib/order-stats";
 import { firstImageUrl, pickCoverImage } from "@/lib/catalog";
 import { optionValue } from "@/lib/variant-attributes";
 import { sweepPayments } from "@/lib/payment/orders/expire";
+import { safeTrackingUrl } from "@/lib/yurtici/map";
 
 // Lazy odeme suprumesi iyzico'ya birkac cagri yapabilir
 export const maxDuration = 60;
@@ -75,6 +76,22 @@ function orderItemLines(items: ItemSource[]): OrderRow["items"] {
       unitPriceCents: item.unitPriceCents
     };
   });
+}
+
+// Durum sutunundaki kargo kutusu: firma logosu + tiklanabilir takip no. Kosul orderStageHint'in
+// omitTracking'i ile ayni (firma ya da takip no var): metinden dusen bilgi burada gorunur.
+function shipmentLine(
+  shipment: { provider: string | null; carrier: string; trackingCode: string | null; trackingUrl: string | null } | null
+): OrderRow["shipment"] {
+  if (!shipment || !(shipment.carrier || shipment.trackingCode)) return null;
+  const hint = `${shipment.provider ?? ""} ${shipment.carrier}`;
+  const carrier = /hepsi/i.test(hint) ? "HEPSIJET" : /yurt/i.test(hint) ? "YURTICI" : null;
+  return {
+    carrier,
+    carrierName: shipment.carrier,
+    trackingCode: shipment.trackingCode,
+    trackingUrl: safeTrackingUrl(shipment.trackingUrl)
+  };
 }
 
 export default async function AdminOrdersPage({
@@ -186,7 +203,8 @@ export default async function AdminOrdersPage({
     orderNumber: o.orderNumber,
     customerName: o.customerName,
     stage: getOrderStage(o, now),
-    stageHint: orderStageHint(o, now),
+    stageHint: orderStageHint(o, now, { omitTracking: true }),
+    shipment: shipmentLine(o.shipment),
     items: orderItemLines(o.items),
     city: [o.district, o.city].filter(Boolean).join(" / "),
     needsAttention: o.needsAttention,

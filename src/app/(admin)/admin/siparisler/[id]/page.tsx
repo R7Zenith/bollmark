@@ -42,6 +42,7 @@ import { isHepsijetActive } from "@/lib/hepsijet/map";
 import { cancelHepsijetShipment, orderItemsForHj, sendOrderToHepsijet, syncHepsijetShipment } from "@/lib/hepsijet/orders";
 import Link from "next/link";
 import { YILSONU_LABEL } from "@/lib/yilsonu";
+import { buildOrderTimeline } from "@/lib/order-timeline";
 
 const inputClass =
   "w-full rounded-md border border-admin-border px-3 py-2 text-sm focus:border-admin-accent focus:outline-none focus:ring-1 focus:ring-admin-accent";
@@ -249,11 +250,34 @@ export default async function OrderDetailPage({
   const isManualPaidAction = nextStatusAction?.target === "PAID";
   const canCancel = status !== "CANCELLED" && status !== "DELIVERED" && status !== "REFUNDED";
 
-  const timeline = [
-    { label: "Sipariş Oluşturuldu", date: order.createdAt },
-    ...(order.shipment?.shippedAt ? [{ label: "Kargoya Verildi", date: order.shipment.shippedAt }] : []),
-    ...(order.shipment?.deliveredAt ? [{ label: "Teslim Edildi", date: order.shipment.deliveredAt }] : [])
-  ].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const [timelineAudits, timelineEmails, failedAttempts, refunds, returnRequests] = await Promise.all([
+    prisma.auditLog.findMany({
+      where: { targetType: "Order", targetId: order.id },
+      select: { action: true, actorEmail: true, detail: true, createdAt: true }
+    }),
+    // EmailLog'da siparis baglantisi yok; siparis maillerinin konusunda siparis numarasi var.
+    prisma.emailLog.findMany({
+      where: { subject: { contains: order.orderNumber }, createdAt: { gte: order.createdAt } },
+      select: { kind: true, to: true, subject: true, sent: true, error: true, createdAt: true }
+    }),
+    prisma.paymentAttempt.findMany({
+      where: { orderId: order.id, status: "FAILED" },
+      select: { errorMessage: true, createdAt: true, completedAt: true }
+    }),
+    prisma.paymentRefund.findMany({
+      where: { orderId: order.id },
+      select: { kind: true, amountCents: true, status: true, isShipping: true, createdByEmail: true, createdAt: true }
+    }),
+    prisma.returnRequest.findMany({ where: { orderId: order.id }, select: { type: true, reason: true, createdAt: true } })
+  ]);
+  const timeline = buildOrderTimeline({
+    order,
+    audits: timelineAudits,
+    emails: timelineEmails,
+    failedAttempts,
+    refunds,
+    returnRequests
+  });
 
   const yurticiMode = getYurticiMode();
   const manualShipmentForm = order.shipment ? <ManualShipmentForm orderId={order.id} shipment={order.shipment} /> : null;
@@ -289,7 +313,7 @@ export default async function OrderDetailPage({
   }
 
   return (
-    <div className="max-w-5xl">
+    <div className="max-w-5xl 2xl:max-w-[1600px]">
       <OrderFeedback basarili={basarili} hata={hata} mesaj={mesaj} />
 
       <div className="flex items-center justify-between">
@@ -370,9 +394,11 @@ export default async function OrderDetailPage({
         </div>
       </Card>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-3">
-        <div className="space-y-6 md:col-span-2">
-          <Card title="Ürünler">
+      {/* Genis ekranda (2xl) Odeme, Urunler/Zaman Cizelgesi'nin yanina ayri sutuna gecer; daha darda alt alta. */}
+      <div className="mt-6 grid gap-6 md:grid-cols-3 2xl:grid-cols-4">
+        <div className="flex flex-col gap-6 md:col-span-2 2xl:col-span-3 2xl:grid 2xl:grid-cols-2 2xl:items-start">
+          <div className="contents 2xl:flex 2xl:flex-col 2xl:gap-6">
+          <Card title="Ürünler" className="order-1">
             <div className="divide-y divide-admin-border">
               {order.items.map((item) => {
                 const renk = item.variant ? optionValue(item.variant, "Renk") : "";
@@ -452,18 +478,21 @@ export default async function OrderDetailPage({
             </div>
           </Card>
 
-          <OrderPaymentCard orderId={order.id} isAdmin={isAdmin} isDeleted={isDeleted} />
-
-          <Card title="Zaman Çizelgesi">
+          <Card title="Zaman Çizelgesi" className="order-3">
             <ol className="space-y-4">
               {timeline.map((event, i) => (
                 <li key={i} className="flex gap-3">
                   <div className="flex flex-col items-center">
-                    <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full bg-admin-accent" />
+                    <span
+                      className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${
+                        event.tone === "error" ? "bg-red-500" : event.tone === "mail" ? "bg-sky-500" : "bg-admin-accent"
+                      }`}
+                    />
                     {i < timeline.length - 1 && <span className="mt-1 h-full w-px flex-1 bg-admin-border" />}
                   </div>
-                  <div className="-mt-1 pb-2">
-                    <p className="text-sm font-medium text-admin-text">{event.label}</p>
+                  <div className="-mt-1 min-w-0 pb-2">
+                    <p className={`text-sm font-medium ${event.tone === "error" ? "text-red-700" : "text-admin-text"}`}>{event.label}</p>
+                    {event.detail && <p className="break-words text-xs text-admin-text">{event.detail}</p>}
                     <p className="text-xs text-admin-text-muted">
                       {formatDate(event.date)} {formatTime(event.date)}
                     </p>
@@ -471,7 +500,13 @@ export default async function OrderDetailPage({
                 </li>
               ))}
             </ol>
+            <p className="mt-3 text-xs text-admin-text-muted">E-posta kayıtları 30 gün saklanır.</p>
           </Card>
+          </div>
+
+          <div className="order-2">
+            <OrderPaymentCard orderId={order.id} isAdmin={isAdmin} isDeleted={isDeleted} />
+          </div>
         </div>
 
         <div className="space-y-6">

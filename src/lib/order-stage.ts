@@ -74,10 +74,15 @@ export function getOrderStage(order: OrderStageInput, now: Date = new Date()): O
 }
 
 /** Rozetin altindaki kucuk gri metin: odeme / kargo ayrintisi. */
-export function orderStageHint(order: OrderStageInput, now: Date = new Date()): string {
+// omitTracking: kargo firmasi/takip no ayrica gosterilirken (siparis listesindeki kargo kutusu) metinde tekrar yazilmaz.
+export function orderStageHint(order: OrderStageInput, now: Date = new Date(), { omitTracking = false } = {}): string {
   const stage = getOrderStage(order, now);
   const shipment = order.shipment;
   const tracking = shipment ? [shipment.carrier, shipment.trackingCode].filter(Boolean).join(" ") : "";
+  if (omitTracking && tracking) {
+    if (stage === "KARGODA" || stage === "TESLIM") return "";
+    if (stage === "YENI" || stage === "HAZIRLANACAK") return order.paymentStatus === "PARTIALLY_REFUNDED" ? "Kısmi iade" : "Ödendi";
+  }
 
   switch (stage) {
     case "KONTROL":
