@@ -124,7 +124,9 @@ async function updateProduct(id: string, formData: FormData) {
   const slug = String(formData.get("slug") || "")
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-");
+    // Turkce harfler korunur: Excel aktarimi slug'i bunlarla uretiyor (bkz. slugifyTr);
+    // silinirse her kayitta slug bozulup baska urunle cakisabiliyordu.
+    .replace(/[^a-z0-9ığüşöç-]/g, "-");
   const description = sanitizeDescriptionHtml(String(formData.get("description") || ""));
   // AI taslak editörü yalnız taslak varken formda bulunur (bkz. ai-description-panel.tsx).
   const draftRaw = formData.get("descriptionDraft");
