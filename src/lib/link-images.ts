@@ -5,7 +5,7 @@
 // hangi link verilirse o cekilir. Iki sayfa turu destekleniyor:
 // - Shopify (quzu.com.tr): `/products/<handle>.json` -> product.images[].src
 // - Diger (quzuwholesale.com, saten.com, toptan.sateen.com / Ticimax vb.): sayfadaki
-//   schema.org Product ld+json `image`
+//   schema.org Product / ProductGroup ld+json `image`
 import * as cheerio from "cheerio";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
@@ -37,7 +37,8 @@ async function fetchImageUrls(productUrl: string): Promise<string[] | null> {
       if (images) return;
       try {
         const ld = JSON.parse($(el).contents().text());
-        if (ld?.["@type"] !== "Product") return;
+        // quzuwholesale.com varyantli urunlerde "ProductGroup" veriyor; image alani ayni.
+        if (ld?.["@type"] !== "Product" && ld?.["@type"] !== "ProductGroup") return;
         const raw: unknown[] = Array.isArray(ld.image) ? ld.image : [ld.image];
         images = raw
           .filter((u): u is string => typeof u === "string" && u.length > 0)
