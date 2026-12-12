@@ -142,12 +142,14 @@ export function buildProductJsonLd(
   const description = descriptionToPlainText(product.description);
 
   const colorGalleries = new Map<string, string[]>();
+  // public/ altindaki gorseller ("/..." yolu) icin tam adres (bkz. Dilvin, Cloudflare 403).
+  const abs = (url: string) => (url.startsWith("/") ? `${getSiteUrl()}${url}` : url);
   for (const img of product.optionImages) {
     const gallery = colorGalleries.get(img.value.value) ?? [];
-    gallery.push(img.url);
+    gallery.push(abs(img.url));
     colorGalleries.set(img.value.value, gallery);
   }
-  const allImages = [...new Set([...product.images.map((i) => i.url), ...product.optionImages.map((i) => i.url)])];
+  const allImages = [...new Set([...product.images.map((i) => abs(i.url)), ...product.optionImages.map((i) => abs(i.url))])];
 
   // Kampanya fiyati gosteriliyorsa priceValidUntil = kampanyanin bitis gunu.
   const campaign = matchAutomaticDiscount(automaticCampaigns, product);

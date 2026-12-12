@@ -90,7 +90,9 @@ export async function buildMerchantFeed(format: FeedFormat): Promise<string> {
 
   const items: string[] = [];
   for (const product of products) {
-    const feedImage = (url: string) => (meta ? (jpegCopyUrl(url) ?? url) : url);
+    // public/ altindaki gorseller ("/..." yolu, zaten .jpg) icin tam adres.
+    const feedImage = (url: string) =>
+      url.startsWith("/") ? `${siteUrl}${url}` : meta ? (jpegCopyUrl(url) ?? url) : url;
     const allImages = [
       ...new Set([...product.images.map((i) => feedImage(i.url)), ...product.optionImages.map((i) => feedImage(i.url))])
     ];
