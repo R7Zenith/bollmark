@@ -36,7 +36,7 @@ export const BRAND_IMAGE_SOURCES: Record<string, ImageSource> = {
 // yapistirdigi urun linkinden ve elle sectigi renge eklenir (bkz. link-images.ts).
 // BRAND_IMAGE_SOURCES'a bilerek eklenmiyorlar - eklenirlerse Excel aktariminda otomatik
 // gorsel aramasi tetiklenir.
-const MANUAL_LINK_BRANDS = new Set(["QUZU", "SATEEN"]);
+const MANUAL_LINK_BRANDS = new Set(["QUZU", "SATEEN", "DILVIN"]);
 
 export function isManualLinkBrand(brandName: string | null | undefined): boolean {
   return !!brandName && MANUAL_LINK_BRANDS.has(brandName.trim().toUpperCase());

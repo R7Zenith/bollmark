@@ -47,7 +47,18 @@ async function fetchImageUrls(productUrl: string): Promise<string[] | null> {
         // gecersiz JSON - yoksay, diger script bloklarina bak
       }
     });
-    return images;
+    // dilvin.com.tr ld+json'da yalniz ilk fotografi veriyor; galerinin geri kalani ayni
+    // urun klasorunden (/productimages/<id>/original/) <img data-src> olarak duruyor.
+    const found = images as string[] | null;
+    const folder = found?.[0]?.match(/^.*\/productimages\/\d+\/original\//)?.[0];
+    if (found && folder) {
+      const gallery = $("img[data-src]")
+        .map((_, el) => new URL($(el).attr("data-src")!, parsed.origin).href)
+        .get()
+        .filter((u) => u.startsWith(folder));
+      return [...new Set([...found, ...gallery])];
+    }
+    return found;
   } catch (error) {
     console.error(`Linkten ürün görselleri alınamadı (${productUrl}):`, error);
     return null;
