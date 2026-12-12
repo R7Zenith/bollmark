@@ -30,7 +30,10 @@ async function fetchImageUrls(productUrl: string): Promise<string[] | null> {
     }
 
     const res = await fetch(productUrl, init);
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`Linkteki sayfa acilamadi (${productUrl}): HTTP ${res.status}`);
+      return null;
+    }
     const $ = cheerio.load(await res.text());
     let images: string[] | null = null;
     $('script[type="application/ld+json"]').each((_, el) => {
@@ -58,6 +61,7 @@ async function fetchImageUrls(productUrl: string): Promise<string[] | null> {
         .filter((u) => u.startsWith(folder));
       return [...new Set([...found, ...gallery])];
     }
+    if (!found) console.error(`Linkteki sayfada urun verisi (ld+json Product) yok (${productUrl})`);
     return found;
   } catch (error) {
     console.error(`Linkten ürün görselleri alınamadı (${productUrl}):`, error);
@@ -84,7 +88,10 @@ async function downloadAndUpload(sourceUrl: string, nameHint: string, padToCard:
       headers: { "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`Gorsel indirilemedi (${sourceUrl}): HTTP ${res.status}`);
+      return null;
+    }
     const original = Buffer.from(await res.arrayBuffer());
     const image = padToCard ? await padToCardRatio(original) : original;
     return await uploadImage({ folder: "link-import", nameHint, ...(await compressImage(image)) });
