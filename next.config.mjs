@@ -13,7 +13,9 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/hesap/favorilerim", destination: "/hesap/kaydedilenler", statusCode: 301 },
-      { source: "/efsane-cuma", destination: "/muhtesem-kasim", statusCode: 301 }
+      { source: "/efsane-cuma", destination: "/muhtesem-kasim", statusCode: 301 },
+      // "Eşofman" kategorisi "Eşofman Altı"na katildi.
+      { source: "/:cinsiyet(kadin|erkek|unisex|kiz-cocuk|erkek-cocuk|cocuk|kategori)/esofman", destination: "/:cinsiyet/esofman-alti", statusCode: 301 }
     ];
   },
   // Sifre sifirlama sayfasi baska siteye adres sizdirmasin (bkz. SIFRE_SIFIRLAMA_PLANI.md).

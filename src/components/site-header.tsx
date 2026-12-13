@@ -206,7 +206,7 @@ const MENU_GROUPS = [
   { title: "Üst Giyim", slugs: ["bluz", "gomlek", "tisort", "sweatshirt", "kazak-suveter", "hirka"] },
   { title: "Alt Giyim", slugs: ["pantolon", "kot-pantolon", "etek", "sort", "esofman-alti"] },
   { title: "Dış Giyim", slugs: ["ceket", "mont-kaban", "trenckot", "yelek"] },
-  { title: "Elbise & Takım", slugs: ["elbise", "takim", "esofman"] },
+  { title: "Elbise & Takım", slugs: ["elbise", "takim"] },
   { title: "Aksesuar", slugs: ["canta", "ayakkabi", "parfum"] }
 ];
 
