@@ -203,7 +203,7 @@ function useActiveCatalog() {
 // Grup ici sira admin'deki kategori sirasindan gelir; o cinsiyette bos kalan
 // grup gizlenir, burada olmayan yeni bir kategori "Diğer" altina duser.
 const MENU_GROUPS = [
-  { title: "Üst Giyim", slugs: ["bluz", "gomlek", "tisort", "sweatshirt", "kazak-suveter", "hirka"] },
+  { title: "Üst Giyim", slugs: ["bluz", "gomlek", "tisort", "crop", "sweatshirt", "kazak-suveter", "hirka"] },
   { title: "Alt Giyim", slugs: ["pantolon", "kot-pantolon", "etek", "sort", "esofman-alti"] },
   { title: "Dış Giyim", slugs: ["ceket", "mont-kaban", "trenckot", "yelek"] },
   { title: "Elbise & Takım", slugs: ["elbise", "takim"] },
