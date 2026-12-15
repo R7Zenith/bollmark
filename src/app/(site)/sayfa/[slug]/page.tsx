@@ -27,14 +27,14 @@ export default async function LegalPageView({ params }: { params: Promise<{ slug
         <p className="mt-8 whitespace-pre-line text-sm leading-relaxed text-ink/80">{page.content}</p>
       </div>
       {slug === "hakkimizda" && (
-        <div className="mx-auto max-w-7xl px-6 pb-16">
+        // -mb-24: footer'in mt-section (6rem) boslugunu kapatir, gorsel footer'a yapisir.
+        <div className="relative -mb-24 h-[200px] w-full md:h-[280px]">
           <Image
             src="/hakkimizda/magaza.jpg"
             alt="Bollmark mağazası"
-            width={2172}
-            height={724}
-            sizes="(min-width: 1280px) 1232px, 100vw"
-            className="h-auto w-full"
+            fill
+            sizes="100vw"
+            className="object-cover object-[center_60%]"
           />
         </div>
       )}
