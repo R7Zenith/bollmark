@@ -309,7 +309,7 @@ export function SearchOverlay({
   // header'in altindan baslar (header ve X'e donen arama ikonu gorunur kalir),
   // mobilde tam ekrandir ve kendi "Vazgec" butonu vardir.
   return createPortal(
-    <div className="fixed inset-0 z-50 xl:top-[72px] xl:[body:has([data-efsane-serit])_&]:top-[104px] xl:[body:has([data-yilsonu-serit])_&]:top-[112px]">
+    <div className="fixed inset-0 z-50 xl:top-[60px] xl:[body:has([data-efsane-serit])_&]:top-[92px] xl:[body:has([data-yilsonu-serit])_&]:top-[100px]">
       <button
         type="button"
         aria-label="Aramayı kapat"
@@ -323,7 +323,7 @@ export function SearchOverlay({
         role="dialog"
         aria-modal="true"
         aria-label="Ürün ara"
-        className={`absolute inset-0 flex h-[100dvh] flex-col bg-cream transition-[opacity,transform] motion-reduce:transition-none xl:bottom-auto xl:h-auto xl:max-h-[calc(100dvh-72px)] xl:border-b xl:border-line ${
+        className={`absolute inset-0 flex h-[100dvh] flex-col bg-cream transition-[opacity,transform] motion-reduce:transition-none xl:bottom-auto xl:h-auto xl:max-h-[calc(100dvh-60px)] xl:border-b xl:border-line ${
           visible
             ? "translate-y-0 scale-100 opacity-100 duration-[260ms] ease-out"
             : "scale-[0.98] opacity-0 duration-200 ease-in xl:-translate-y-2 xl:scale-100"

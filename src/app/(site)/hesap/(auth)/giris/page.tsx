@@ -125,7 +125,7 @@ function HesapGiris() {
     "w-full rounded-full bg-ink text-white text-[10px] tracking-[1px] uppercase px-6 py-4 hover:bg-ink/90 disabled:opacity-50";
 
   return (
-    <div className="flex flex-col lg:h-[calc(100vh-72px)] lg:flex-row lg:overflow-hidden lg:-mb-24">
+    <div className="flex flex-col lg:h-[calc(100vh-72px)] xl:h-[calc(100vh-60px)] lg:flex-row lg:overflow-hidden lg:-mb-24">
       <div className="hidden lg:block lg:h-full lg:flex-1">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

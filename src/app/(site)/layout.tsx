@@ -89,7 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   siradaki her (site) sayfasini (belki hepsini) etkiliyordu -
                   tek tek her sayfaya `export const dynamic` eklemek yerine
                   kaynagi burada Suspense'e aliyoruz. */}
-              <Suspense fallback={<div className="h-[72px]" />}>
+              <Suspense fallback={<div className="h-[72px] xl:h-[60px]" />}>
                 <SiteHeader menuData={menuData} />
               </Suspense>
               {/* flex-1: hukuki/yasal sayfalar gibi kisa icerikli sayfalarda
