@@ -15,6 +15,8 @@ import type { KalpSelection } from "@/lib/kalp-topla/pricing";
 export type CartLine = {
   productId: string;
   variantId: string;
+  /** Urun sayfasi linki icin - eski kayitli sepetlerde fiyat tazelemesiyle dolar. */
+  slug?: string;
   /** Meta Pixel content_ids icin (bkz. lib/meta/track.ts) - eski kayitli sepetlerde fiyat tazelemesiyle dolar. */
   sku?: string;
   name: string;
@@ -147,6 +149,7 @@ function toCartLine(f: ResolvedCartLine): CartLine {
   return {
     productId: f.productId,
     variantId: f.variantId,
+    slug: f.slug,
     sku: f.sku,
     name: f.name,
     brand: f.brand,
@@ -218,6 +221,7 @@ function applyFresh(base: CartLine[], fresh: ResolvedCartLine[]) {
     }
     const updated: CartLine = {
       ...line,
+      slug: f.slug,
       sku: f.sku,
       name: f.name,
       brand: f.brand,
@@ -231,6 +235,7 @@ function applyFresh(base: CartLine[], fresh: ResolvedCartLine[]) {
       greyBackdrop: f.greyBackdrop
     };
     const same =
+      updated.slug === line.slug &&
       updated.sku === line.sku &&
       updated.name === line.name &&
       updated.brand === line.brand &&

@@ -1,5 +1,10 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-17, sepetten ürün sayfasına link)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** Sepet panelinde ve `/sepet`'te ürün fotoğrafı ve adı, ürün sayfasını seçili renkle açar (`src/components/cart-line-link.tsx`). Sepet satırına `slug` eklendi; eski kayıtlı sepetlerde fiyat tazelemesiyle dolar, o ana kadar link yok.
+- **DB:** değişiklik yok. **Ayrıntı:** `docs/gunluk/2026-12.md`.
+
 ## KALDIĞIM YER (2026-12-17, Meta akışına kategori etiketi)
 
 - **Durum (kullanıcı onaylı, commit + push = deploy):** `/feed/meta.xml`'de her varyanta `g:custom_label_2` = `product_type`'ın son parçası, Türkçe büyük harf (`PANTOLON`, `MONT & KABAN`, `ÇANTA`); `product_type` boşsa yazılmaz. Tek istisna `SWEATSHIRT` (noktasız I) (`src/lib/merchant-feed.ts`). `custom_label_1` (sezon) ve Google akışı değişmedi, `custom_label_0` boş.

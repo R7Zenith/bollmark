@@ -143,6 +143,7 @@ export function ProductCard({
     // indirimi IKI KEZ dusurur (bir kez burada, bir kez o satirda).
     addLine({
       productId: product.productId,
+      slug: product.slug,
       variantId: variant.variantId,
       sku: variant.sku,
       name: product.name,

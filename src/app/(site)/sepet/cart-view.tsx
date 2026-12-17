@@ -11,6 +11,7 @@ import { DISPATCH_TEXT, SHIPPING_THRESHOLD_CENTS, shippingFeeSummary } from "@/l
 import { CouponField, type CouponResult } from "@/components/coupon-field";
 import { KalpSatirKontrolu, KalpSepetKutusu, kalpLineCents } from "@/components/kalp-topla/kalp-sepet";
 import { CartNotices } from "@/components/cart-notices";
+import { CartLineLink } from "@/components/cart-line-link";
 import { trackViewCart } from "@/lib/meta/track";
 
 export default function CartView({ defaultShippingCents }: { defaultShippingCents: number }) {
@@ -150,7 +151,7 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
                 <div key={line.variantId} className="border-b border-line last:border-b-0">
                   {/* Mobil kart */}
                   <div className="flex gap-4 py-6 lg:hidden">
-                    <div className={`relative h-28 w-24 flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}>
+                    <CartLineLink line={line} className={`relative block h-28 w-24 flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}>
                       <Image
                         src={line.image}
                         alt={line.name}
@@ -158,11 +159,11 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
                         sizes="96px"
                         className={line.greyBackdrop ? "object-cover mix-blend-multiply" : "object-cover"}
                       />
-                    </div>
+                    </CartLineLink>
                     <div className="flex flex-1 flex-col">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                          <p className="text-xs font-semibold uppercase tracking-[0.24px]"><CartLineLink line={line} className="hover:underline">{line.name}</CartLineLink></p>
                           <p className="mt-1 text-xs text-ink/75">
                             {line.color} · {line.size}
                           </p>
@@ -194,7 +195,7 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
                   {/* Masaüstü satırı */}
                   <div className="hidden py-6 lg:grid lg:grid-cols-[2fr_1fr_1fr_1fr] lg:items-center lg:gap-4">
                     <div className="flex gap-4">
-                      <div className={`relative h-28 w-24 flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}>
+                      <CartLineLink line={line} className={`relative block h-28 w-24 flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}>
                         <Image
                           src={line.image}
                           alt={line.name}
@@ -202,9 +203,9 @@ export default function CartView({ defaultShippingCents }: { defaultShippingCent
                           sizes="96px"
                           className={line.greyBackdrop ? "object-cover mix-blend-multiply" : "object-cover"}
                         />
-                      </div>
+                      </CartLineLink>
                       <div className="flex flex-col justify-center">
-                        <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                        <p className="text-xs font-semibold uppercase tracking-[0.24px]"><CartLineLink line={line} className="hover:underline">{line.name}</CartLineLink></p>
                         <p className="mt-1 text-xs text-ink/75">
                           {line.color} · {line.size}
                         </p>

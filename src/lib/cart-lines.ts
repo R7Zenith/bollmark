@@ -59,7 +59,7 @@ export async function resolveCartLines(inputs: CartLineInput[]): Promise<Resolve
     const product = productById.get(line.productId);
     const variant = product?.variants.find((v) => v.id === line.variantId);
     if (!product || !variant) {
-      return { ...line, sku: "", name: "", brand: "", category: "", size: "", color: "", image: "", priceCents: 0, compareAtCents: null, stock: 0, greyBackdrop: false, issue: "UNAVAILABLE" };
+      return { ...line, slug: "", sku: "", name: "", brand: "", category: "", size: "", color: "", image: "", priceCents: 0, compareAtCents: null, stock: 0, greyBackdrop: false, issue: "UNAVAILABLE" };
     }
 
     // Sepete eklerken product-viewer.tsx ile ayni secim: varyantin rengine ait
@@ -77,6 +77,7 @@ export async function resolveCartLines(inputs: CartLineInput[]): Promise<Resolve
 
     return {
       ...line,
+      slug: product.slug,
       sku: variant.sku,
       name: product.name,
       brand: product.brand?.name ?? "",

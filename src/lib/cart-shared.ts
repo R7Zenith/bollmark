@@ -11,6 +11,8 @@ export type CartLineIssue = "UNAVAILABLE" | "OUT_OF_STOCK";
 export type ResolvedCartLine = {
   productId: string;
   variantId: string;
+  // Sepetten urun sayfasina link icin (/urunler/<slug>); urun yoksa "".
+  slug: string;
   // Meta Pixel content_ids icin (bkz. lib/meta/track.ts).
   sku: string;
   quantity: number;

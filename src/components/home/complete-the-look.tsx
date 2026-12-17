@@ -115,6 +115,7 @@ export function CompleteLook({
       if (!variant) continue;
       addLine({
         productId: option.productId,
+        slug: option.slug,
         variantId: variant.variantId,
         sku: variant.sku,
         name: option.name,

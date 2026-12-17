@@ -9,6 +9,7 @@ import { useCart } from "@/lib/cart";
 import { formatExactPrice, formatPrice } from "@/lib/format";
 import { useAutomaticDiscount } from "@/lib/use-automatic-discount";
 import { CartNotices } from "@/components/cart-notices";
+import { CartLineLink } from "@/components/cart-line-link";
 import { EfsaneSatirEtiketi, efsaneLineTotalDiscountCents, isYilsonuLine } from "@/components/efsane-cuma/sepet";
 
 // MobileMenu'deki (site-header.tsx) ile ayni mount/visible iki asamali
@@ -101,7 +102,11 @@ export function CartDrawer() {
               const yilsonuLine = isYilsonuLine(line.variantId, efsane);
               return (
               <div key={line.variantId} className="flex gap-4 py-6">
-                <div className={`relative h-[120px] w-[90px] flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}>
+                <CartLineLink
+                  line={line}
+                  onClick={closeDrawer}
+                  className={`relative block h-[120px] w-[90px] flex-shrink-0 overflow-hidden ${line.greyBackdrop ? "bg-image-bg" : "bg-line"}`}
+                >
                   <Image
                     src={line.image}
                     alt={line.name}
@@ -109,16 +114,20 @@ export function CartDrawer() {
                     sizes="90px"
                     className={line.greyBackdrop ? "object-cover mix-blend-multiply" : "object-cover"}
                   />
-                </div>
+                </CartLineLink>
                 <div className="flex flex-1 flex-col">
                   {yilsonuLine ? (
                     // Yilsonu: ana fiyat sagda ustte cizili; indirimli tutar etiket satirinda.
                     <div className="flex items-start justify-between gap-3">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.24px]">
+                        <CartLineLink line={line} onClick={closeDrawer} className="hover:underline">{line.name}</CartLineLink>
+                      </p>
                       <p className="shrink-0 text-xs text-ink/40 line-through">{formatPrice(lineTotalCents)}</p>
                     </div>
                   ) : (
-                    <p className="text-xs font-semibold uppercase tracking-[0.24px]">{line.name}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.24px]">
+                      <CartLineLink line={line} onClick={closeDrawer} className="hover:underline">{line.name}</CartLineLink>
+                    </p>
                   )}
                   <p className="mt-1 text-xs text-ink/75">{line.color} · {line.size}</p>
                   <EfsaneSatirEtiketi

@@ -131,6 +131,7 @@ function orderedOptionValues(variants: Variant[], value: (v: Variant) => string,
 // onu gosterir, yoksa urunun genel gorsellerine duser (fallback).
 export function ProductViewer({
   productId,
+  productSlug,
   productName,
   productCode,
   categoryName,
@@ -155,6 +156,7 @@ export function ProductViewer({
   initialColor
 }: {
   productId: string;
+  productSlug: string;
   productName: string;
   // Product.code (urun/stil kodu) - "WhatsApp'tan sor" / "Instagram'dan sor" mesajinda; yoksa varyant SKU'su.
   productCode: string | null;
@@ -380,6 +382,7 @@ export function ProductViewer({
     if (!selected || outOfStock) return;
     addLine({
       productId,
+      slug: productSlug,
       variantId: selected.id,
       sku: selected.sku,
       name: productName,

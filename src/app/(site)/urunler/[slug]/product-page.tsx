@@ -124,6 +124,7 @@ export async function renderProductPage(rawSlug: string, renk?: string) {
       <JsonLd data={breadcrumbJsonLd([...breadcrumb, { label: product.name, href: `/urunler/${product.slug}` }])} />
       <ProductViewer
         productId={product.id}
+        productSlug={product.slug}
         productName={product.name}
         productCode={product.code}
         categoryName={product.category?.name ?? null}
