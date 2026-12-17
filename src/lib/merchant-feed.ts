@@ -20,7 +20,8 @@ import { jpegCopyUrl } from "@/lib/image-storage";
 // Meta katalogu (/feed/meta.xml, bkz. META_KATALOG_PLANI.md) ayni feed'i su
 // farklarla alir: availability boslukla ("in stock"), gorseller R2'deki JPEG
 // kopyalari (Meta WebP kabul etmiyor), basliktaki renk/beden ve tamami buyuk harf
-// urun adi "Bas Harf Buyuk", g:custom_label_1 = urunun sezon adi (yoksa "sezonsuz").
+// urun adi "Bas Harf Buyuk", g:custom_label_1 = urunun sezon adi (yoksa "sezonsuz"),
+// g:custom_label_2 = product_type'in son parcasi, buyuk harf (reklam sablonunda kategori).
 
 export type FeedFormat = "google" | "meta";
 
@@ -111,6 +112,8 @@ export async function buildMerchantFeed(format: FeedFormat): Promise<string> {
     const googleCategory =
       product.category?.googleCategoryId ?? product.category?.parent?.googleCategoryId ?? DEFAULT_GOOGLE_CATEGORY_ID;
     const productType = [product.gender, product.category?.parent?.name, product.category?.name].filter(Boolean).join(" > ");
+    // Ingilizce kelime: tr-TR kurali "SWEATSHİRT" yapiyor, noktasiz I istendi.
+    const categoryLabel = productType.split(" > ").at(-1)?.toLocaleUpperCase("tr-TR").replace("SWEATSHİRT", "SWEATSHIRT");
     const gender = product.gender ? GENDER_TO_SCHEMA[product.gender] : undefined;
     const ageGroup = product.gender && CHILD_GENDERS.includes(product.gender) ? "kids" : "adult";
 
@@ -164,6 +167,7 @@ export async function buildMerchantFeed(format: FeedFormat): Promise<string> {
           tag("g:age_group", ageGroup),
           // Meta urun setleri sezona gore filtrelenir (custom_label_0 baska is icin ayrildi).
           meta ? tag("g:custom_label_1", product.season?.name ?? "sezonsuz") : "",
+          meta ? tag("g:custom_label_2", categoryLabel) : "",
           `<g:shipping>${tag("g:country", "TR")}${tag("g:price", money(shippingCents))}</g:shipping>`,
           "</item>"
         ].join("")

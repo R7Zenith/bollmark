@@ -1,5 +1,11 @@
 # Bollmark - Güncel Durum
 
+## KALDIĞIM YER (2026-12-17, Meta akışına kategori etiketi)
+
+- **Durum (kullanıcı onaylı, commit + push = deploy):** `/feed/meta.xml`'de her varyanta `g:custom_label_2` = `product_type`'ın son parçası, Türkçe büyük harf (`PANTOLON`, `MONT & KABAN`, `ÇANTA`); `product_type` boşsa yazılmaz. Tek istisna `SWEATSHIRT` (noktasız I) (`src/lib/merchant-feed.ts`). `custom_label_1` (sezon) ve Google akışı değişmedi, `custom_label_0` boş.
+- **Sıradaki:** canlı akış yenilenip Commerce Manager çektikten sonra Meta katalog reklam şablonunda `custom_label_2` kullanılacak.
+- **DB:** değişiklik yok. **Ayrıntı:** `docs/reklam/kategori-etiketi-raporu.md`.
+
 ## KALDIĞIM YER (2026-12-09, ana sayfa Yılsonu video hero'su)
 
 - **Durum (kullanıcı onaylı, commit + push = deploy):** Yılsonu İndirimi aktifken ana sayfa hero'su yalnız kampanya videosu (`src/components/home/hero-yilsonu-video.tsx`): masaüstünde 16:9, mobilde 9:16 döngü videosu, sessiz, autoplay, "hareketi azalt"a bakılmaz; poster ilk kare; tıklayınca /urunler; pencere 80svh (video oranı aynı, üst/alt kırpılır). Kampanya bitince eski slaytlar kendiliğinden döner.
