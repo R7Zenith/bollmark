@@ -92,6 +92,18 @@ export function splitName(input: string): { firstName: string; lastName: string 
   return { firstName: parts.slice(0, -1).join(" "), lastName: parts[parts.length - 1] };
 }
 
+// Musteri ilceye ili de yazabiliyor ("İstanbul Pendik", "Pendik / İstanbul");
+// HepsiJET bunu tanimiyor. Il adi ilceden atilir; geriye bir sey kalmazsa ilce
+// oldugu gibi kalir.
+export function stripCityFromTown(city: string, town: string): string {
+  const fold = (s: string) =>
+    s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c");
+  const c = fold(city);
+  const words = town.split(/[\s/,\-]+/).filter(Boolean);
+  const rest = words.filter((w) => fold(w) !== c);
+  return rest.length > 0 && rest.length < words.length ? rest.join(" ") : town;
+}
+
 // Siparis numaralari zaten onekle basliyor (BLM261105-9473); onek bir daha
 // eklenmez. Iptal edilip yeniden gonderilirse -2, -3 ...
 export function deliveryNoFor(prefix: string, orderNumber: string, attempt: number): string {
@@ -126,7 +138,7 @@ export function buildHjPayload(
   if (address.length < 10) errors.push("Adres en az 10 karakter olmalı.");
 
   const city = collapse(order.city);
-  const town = collapse(order.district);
+  const town = stripCityFromTown(city, collapse(order.district));
   if (!city || !town) errors.push("İl ve ilçe dolu olmalı.");
 
   if (!opts.deliveryNo || opts.deliveryNo.length > MAX_DELIVERY_NO) {

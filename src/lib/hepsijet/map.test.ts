@@ -108,6 +108,19 @@ test("siparis -> STD payload", () => {
   assert.deepEqual(r.warnings, []);
 });
 
+test("ilceye yazilan il adi atilir", async () => {
+  const { stripCityFromTown } = await import("./map");
+  assert.equal(stripCityFromTown("İstanbul", "İstanbul Pendik"), "Pendik");
+  assert.equal(stripCityFromTown("İstanbul", "istanbul pendik"), "pendik");
+  assert.equal(stripCityFromTown("İstanbul", "Pendik / İstanbul"), "Pendik");
+  assert.equal(stripCityFromTown("İstanbul", "Pendik, ISTANBUL"), "Pendik");
+  assert.equal(stripCityFromTown("İstanbul", "Pendik"), "Pendik");
+  assert.equal(stripCityFromTown("Bayburt", "Bayburt"), "Bayburt");
+  const r = buildHjPayload({ ...order, city: "İstanbul", district: "İstanbul Pendik" }, items, company, { deliveryNo: "BLM1" });
+  assert.ok(r.ok);
+  assert.equal(r.payload.delivery.recipientAddress.town.name, "Pendik");
+});
+
 test("bos alanlar silinmez, \"\" olarak gider", () => {
   const r = buildHjPayload({ ...order, customerEmail: "" }, items, company, { deliveryNo: "BLM1", uuid: uuidSeq() });
   assert.ok(r.ok);
