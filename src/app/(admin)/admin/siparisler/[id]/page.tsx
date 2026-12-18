@@ -284,12 +284,11 @@ export default async function OrderDetailPage({
 
   // Kargo firmasi: HEPSIJET_MODE=off iken eskisi gibi yalniz Yurtici. Aktif
   // gonderisi olan firmanin karti; yoksa ve iki entegrasyon da aciksa sekme
-  // (?kargo=). Sekme secilmemisse en son kullanilan firma.
+  // (?kargo=). Sekme secilmemisse HepsiJET.
   const hepsijetMode = getHepsijetMode();
   const hjActive = order.shipment ? isHepsijetActive(order.shipment) : false;
   const ykActive = order.shipment ? isYurticiActive(order.shipment) : false;
   const showCarrierTabs = hepsijetMode !== "off" && yurticiMode !== "off" && !hjActive && !ykActive;
-  const lastUsedHepsijet = !!order.shipment && (order.shipment.hjSentAt !== null || order.shipment.hjLastError !== null);
   const carrier: "yurtici" | "hepsijet" | null =
     hepsijetMode === "off"
       ? yurticiMode !== "off" ? "yurtici" : null
@@ -301,7 +300,7 @@ export default async function OrderDetailPage({
             ? "hepsijet"
             : kargo === "hepsijet" || kargo === "yurtici"
               ? kargo
-              : lastUsedHepsijet ? "hepsijet" : "yurtici";
+              : "hepsijet";
   let hjCompany: HepsijetCompanyInfo | null = null;
   let hjCompanyError: string | null = null;
   if (carrier === "hepsijet") {
@@ -566,7 +565,7 @@ export default async function OrderDetailPage({
               <>
                 {showCarrierTabs && (
                   <div className="mb-4 grid grid-cols-2 gap-1 rounded-md bg-admin-bg p-1 text-sm font-medium" role="tablist" aria-label="Kargo firması">
-                    {(["yurtici", "hepsijet"] as const).map((c) => (
+                    {(["hepsijet", "yurtici"] as const).map((c) => (
                       <Link
                         key={c}
                         href={`/admin/siparisler/${order.id}?kargo=${c}#kargo`}
