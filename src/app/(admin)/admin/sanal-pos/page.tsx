@@ -8,12 +8,15 @@ import { Card } from "@/components/admin/card";
 import { Badge } from "@/components/admin/badge";
 import { CopyButton } from "@/components/admin/copy-button";
 import { Pagination } from "@/components/admin/pagination";
+import { PaymentLogGroups, type PaymentLogOrder } from "@/components/admin/payment-log-groups";
+import { firstImageUrl } from "@/lib/catalog";
 import { SanalPosFeedback } from "@/components/admin/sanal-pos-feedback";
 import { SanalPosSaveButton } from "@/components/admin/sanal-pos-save-button";
 import { formatDateTime as formatDateTimeIstanbul } from "@/lib/format";
 import { savePaymentSettings, testPaymentConnection } from "./actions";
 
-const LOG_PAGE_SIZE = 25;
+// Gruplama/tekrar birlestirme anlamli olsun diye sayfa basina bol kayit.
+const LOG_PAGE_SIZE = 200;
 const INSTALLMENT_OPTIONS = [1, 2, 3, 6, 9, 12];
 
 const inputClass =
@@ -102,10 +105,49 @@ export default async function AdminSanalPosPage({ searchParams }: { searchParams
     })
   ]);
   const logOrderIds = [...new Set(logs.map((l) => l.orderId).filter((id): id is string => Boolean(id)))];
-  const logOrders = logOrderIds.length
-    ? await prisma.order.findMany({ where: { id: { in: logOrderIds } }, select: { id: true, orderNumber: true } })
+  const logOrderRows = logOrderIds.length
+    ? await prisma.order.findMany({
+        where: { id: { in: logOrderIds } },
+        select: {
+          id: true,
+          orderNumber: true,
+          customerName: true,
+          customerEmail: true,
+          totalCents: true,
+          createdAt: true,
+          status: true,
+          paymentStatus: true,
+          paidAt: true,
+          viewedAt: true,
+          paymentExpiresAt: true,
+          shipment: { select: { status: true } },
+          items: {
+            select: {
+              id: true,
+              quantity: true,
+              totalCents: true,
+              product: {
+                select: {
+                  name: true,
+                  images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+                  optionImages: { orderBy: { position: "asc" }, take: 1, select: { url: true } }
+                }
+              }
+            }
+          }
+        }
+      })
     : [];
-  const orderNumberById = new Map(logOrders.map((o) => [o.id, o.orderNumber]));
+  const logOrders: PaymentLogOrder[] = logOrderRows.map(({ items, ...order }) => ({
+    ...order,
+    items: items.map((item) => ({
+      id: item.id,
+      name: item.product.name,
+      quantity: item.quantity,
+      totalCents: item.totalCents,
+      image: firstImageUrl(item.product)
+    }))
+  }));
   const totalPages = Math.max(1, Math.ceil(logCount / LOG_PAGE_SIZE));
 
   const filterParams = new URLSearchParams();
@@ -123,7 +165,8 @@ export default async function AdminSanalPosPage({ searchParams }: { searchParams
   );
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="space-y-8">
+      <div className="max-w-3xl space-y-8">
       <div>
         <h1 className="text-2xl font-semibold text-admin-text">Sanal POS</h1>
         <p className="mt-1 text-sm text-admin-text-muted">iyzico ile kartlı ödeme ayarları.</p>
@@ -311,8 +354,9 @@ export default async function AdminSanalPosPage({ searchParams }: { searchParams
           </div>
         </Card>
       ) : null}
+      </div>
 
-      <Card title="Ödeme Günlüğü">
+      <Card title="Ödeme Günlüğü" className="max-w-5xl">
         <form className="mb-4 flex flex-wrap items-end gap-3" method="get">
           <div>
             <label className={labelClass}>Tür</label>
@@ -345,37 +389,7 @@ export default async function AdminSanalPosPage({ searchParams }: { searchParams
         {logs.length === 0 ? (
           <p className="text-sm text-admin-text-muted">Kayıt yok.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-admin-border text-xs uppercase tracking-wide text-admin-text-muted">
-                  <th className="py-2 pr-4 font-medium">Tarih</th>
-                  <th className="py-2 pr-4 font-medium">Tür</th>
-                  <th className="py-2 pr-4 font-medium">Sonuç</th>
-                  <th className="py-2 pr-4 font-medium">Sipariş</th>
-                  <th className="py-2 font-medium">Özet</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => (
-                  <tr key={log.id} className="border-b border-admin-border last:border-0 align-top">
-                    <td className="whitespace-nowrap py-2 pr-4 text-admin-text-muted">{formatDateTime(log.createdAt)}</td>
-                    <td className="whitespace-nowrap py-2 pr-4 text-admin-text">{kindLabel[log.kind] ?? log.kind}</td>
-                    <td className="whitespace-nowrap py-2 pr-4">
-                      <Badge tone={log.ok ? "green" : "red"}>{log.ok ? "Başarılı" : "Hata"}</Badge>
-                    </td>
-                    <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-admin-text-muted">
-                      {(log.orderId && orderNumberById.get(log.orderId)) || "—"}
-                    </td>
-                    <td className="py-2 text-admin-text">
-                      {log.summary}
-                      {log.errorCode ? <span className="text-admin-text-muted"> (kod {log.errorCode})</span> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PaymentLogGroups logs={logs} orders={logOrders} />
         )}
         <div className="-mx-5 -mb-5 mt-4">
           <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} baseUrl={paginationBase} />
