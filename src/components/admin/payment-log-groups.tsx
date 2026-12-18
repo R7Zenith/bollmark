@@ -329,11 +329,19 @@ export function PaymentLogGroups({ logs, orders }: { logs: PaymentLogEntry[]; or
                 const friendly = friendlyText(row.kind, row.text, row.errorCode);
                 const technical = technicalDetail(row.kind, row.text, row.ok);
                 const sources = [...row.sources].map((s) => sourceLabel[s] ?? s).join(", ");
-                const tooltip = [friendly, technical && `Teknik: ${technical}`, row.errorCode && `Hata kodu: ${row.errorCode}`, sources && `(${sources})`, `Kayıt: ${row.text}`]
-                  .filter(Boolean)
-                  .join("\n");
+                // Satır tek satırda kısalır; tıklayınca tam metin altta açılır.
+                const detailLines: [string, string][] = [
+                  ["Açıklama", friendly],
+                  ...(technical ? ([["Teknik", technical]] as [string, string][]) : []),
+                  ...(row.errorCode ? ([["Hata kodu", row.errorCode]] as [string, string][]) : []),
+                  ...(sources ? ([["Kaynak", sources]] as [string, string][]) : []),
+                  ...(row.count > 1 ? ([["Tekrar", `${row.count} kez`]] as [string, string][]) : []),
+                  ["Kayıt", row.text]
+                ];
                 return (
-                  <li key={`${row.key}-${row.lastAt.getTime()}`} className="flex items-center gap-3 py-1.5 pl-7 text-sm">
+                  <li key={`${row.key}-${row.lastAt.getTime()}`}>
+                    <details className="group/line">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 rounded py-1.5 pl-7 text-sm hover:bg-admin-surface [&::-webkit-details-marker]:hidden">
                     <span className="w-36 shrink-0 text-xs tabular-nums text-admin-text-muted">
                       {timeRange(row.firstAt, row.lastAt)}
                     </span>
@@ -345,7 +353,7 @@ export function PaymentLogGroups({ logs, orders }: { logs: PaymentLogEntry[]; or
                     {groupOrders.length > 1 && rowOrder && (
                       <span className="shrink-0 font-mono text-xs text-admin-text-muted">{rowOrder.orderNumber}</span>
                     )}
-                    <span className="min-w-0 flex-1 truncate" title={tooltip}>
+                    <span className="min-w-0 flex-1 truncate" title="Tamamını görmek için tıklayın">
                       <span className="text-admin-text">{friendly}</span>
                       {technical && <span className="text-xs text-admin-text-muted"> · Teknik: {technical}</span>}
                       {sources && <span className="text-xs text-admin-text-muted"> · {sources}</span>}
@@ -356,6 +364,16 @@ export function PaymentLogGroups({ logs, orders }: { logs: PaymentLogEntry[]; or
                         ×{row.count}
                       </span>
                     )}
+                    </summary>
+                    <dl className="mb-2 ml-[13.5rem] mr-2 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 rounded-md border border-admin-border bg-admin-surface px-3 py-2 text-xs">
+                      {detailLines.map(([label, value]) => (
+                        <div key={label} className="contents">
+                          <dt className="text-admin-text-muted">{label}</dt>
+                          <dd className="whitespace-pre-wrap break-words text-admin-text">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    </details>
                   </li>
                 );
               })}
