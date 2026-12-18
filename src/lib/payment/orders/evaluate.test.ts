@@ -116,6 +116,13 @@ test("paymentStatus başka bir ara durumsa PENDING (durum değişmez)", () => {
 test("API düzeyinde hata (status failure) -> ERROR, PAID/FAILED değil", () => {
   const result = evaluate({ status: "failure", errorCode: "1001", errorMessage: "x" });
   assert.equal(result.outcome, "ERROR");
+  // Bilinmeyen kod da ERROR kalir (ag/iyzico kesintisi ile ayirt edilemez).
+  assert.equal(evaluate({ status: "failure", errorCode: "5122" }).outcome, "ERROR");
+});
+
+test("status failure + kart reddi kodu (10051 limit yetersiz) -> FAILED", () => {
+  const result = evaluate({ status: "failure", errorCode: "10051", errorMessage: "Kart limiti yetersiz, yetersiz bakiye" });
+  assert.deepEqual(result, { outcome: "FAILED", errorCode: "10051", errorMessage: "Kart limiti yetersiz, yetersiz bakiye" });
 });
 
 test("paymentId yoksa REDDEDİLİR", () => {

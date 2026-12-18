@@ -1,5 +1,6 @@
 import { decimalToCents } from "@/lib/payment/iyzico/money";
 import { verifyRetrieveSignature } from "@/lib/payment/iyzico/signature";
+import { isCardDeclineCode } from "@/lib/payment/iyzico/errors";
 
 // CF sorgulama yanitinin (bkz. plan 1.3/5.B) karar mantigi. Saf fonksiyon: DB'ye
 // ve aga dokunmaz, boylece tum "PAID sayilma" kosullari birim testlenebilir.
@@ -69,6 +70,12 @@ export function evaluateRetrieve(params: {
   const { res, attempt, order, secretKey } = params;
 
   if (res.status !== "success") {
+    // Canlida gozlendi: kart reddi (or. 10051 limit yetersiz) sorguda status "failure" + hata
+    // koduyla doner. Bu bankanin kesin cevabidir; ERROR sayilirsa deneme hic kapanmaz ve her
+    // supurmede yeniden sorgulanir. FAILED olarak doner; kesinlesmesi yine isFailureFinal'a bagli.
+    if (isCardDeclineCode(res.errorCode)) {
+      return { outcome: "FAILED", errorCode: res.errorCode ?? null, errorMessage: res.errorMessage ?? null };
+    }
     return { outcome: "ERROR", errorCode: res.errorCode ?? null, errorMessage: res.errorMessage ?? null };
   }
 

@@ -32,6 +32,11 @@ const adminMessages: Record<string, string> = {
   "1007": "İmza eksik."
 };
 
+// Bankanin karti reddettigini bildiren (tekrar sormakla degismeyen) kodlar.
+export function isCardDeclineCode(errorCode: string | null | undefined): boolean {
+  return errorCode != null && errorCode in messages;
+}
+
 export function describePaymentError(errorCode: string | number | null | undefined): string {
   if (errorCode === null || errorCode === undefined) return GENERIC_MESSAGE;
   return messages[String(errorCode)] ?? GENERIC_MESSAGE;
