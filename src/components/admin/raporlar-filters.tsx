@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 const dayOptions = [
   { value: "7", label: "Son 7 gün" },
   { value: "30", label: "Son 30 gün" },
-  { value: "90", label: "Son 90 gün" }
+  { value: "90", label: "Son 90 gün" },
+  { value: "ozel", label: "Özel aralık" }
 ];
 
 const selectClass =
@@ -17,20 +18,58 @@ export function RaporlarFilters() {
   const searchParams = useSearchParams();
   const current = searchParams.get("gun") ?? "30";
 
+  function push(params: URLSearchParams) {
+    router.push(params.toString() ? `${pathname}?${params.toString()}` : pathname);
+  }
+
   function updateGun(value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (value === "30") params.delete("gun");
     else params.set("gun", value);
-    router.push(params.toString() ? `${pathname}?${params.toString()}` : pathname);
+    if (value !== "ozel") {
+      params.delete("baslangic");
+      params.delete("bitis");
+    }
+    push(params);
+  }
+
+  function updateDate(key: "baslangic" | "bitis", value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(key, value);
+    else params.delete(key);
+    push(params);
   }
 
   return (
-    <select value={current} onChange={(e) => updateGun(e.target.value)} className={selectClass}>
-      {dayOptions.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <div className="flex flex-wrap items-center gap-2">
+      {current === "ozel" && (
+        <>
+          <input
+            type="date"
+            aria-label="Başlangıç tarihi"
+            defaultValue={searchParams.get("baslangic") ?? ""}
+            max={searchParams.get("bitis") ?? undefined}
+            onChange={(e) => updateDate("baslangic", e.target.value)}
+            className={selectClass}
+          />
+          <span className="text-sm text-admin-text-muted">-</span>
+          <input
+            type="date"
+            aria-label="Bitiş tarihi"
+            defaultValue={searchParams.get("bitis") ?? ""}
+            min={searchParams.get("baslangic") ?? undefined}
+            onChange={(e) => updateDate("bitis", e.target.value)}
+            className={selectClass}
+          />
+        </>
+      )}
+      <select value={current} onChange={(e) => updateGun(e.target.value)} className={selectClass}>
+        {dayOptions.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
