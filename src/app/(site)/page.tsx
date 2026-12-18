@@ -129,7 +129,7 @@ export default async function HomePage() {
     }),
     // Hero'daki Kalp Topla slayti yalniz LIVE iken (ISR: kisiye ozel tester yok).
     getKalpSettings(),
-    // Cok Satanlar siralamasi: en cok kalp verilen once (bkz. pickBestsellers).
+    // Cok Satanlar siralamasi: satis once, esitlikte kalp (bkz. pickBestsellers).
     getHeartPointsByProduct(),
     // Hero slaytlari panelden (Anasayfa Banner'lari); bkz. home-hero.tsx.
     getHomeSlides(),

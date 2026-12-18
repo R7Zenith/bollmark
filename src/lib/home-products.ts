@@ -85,7 +85,8 @@ export function pickNewArrivals(products: PublishedProduct[]): PublishedProduct[
 
 // `products` katalog sirasiyla gelir (getPublishedProducts: sezon, sonra en
 // yeni); yedek sirasi bu sayede "one cikanlar, sonra en yeniler" olur. Stokta olmayanlar hep disarida.
-// Siralama: once en cok kalp verilen (Kalp Topla), esitlikte satis adedi.
+// Siralama: once satis adedi, esitlikte en cok kalp verilen (Kalp Topla); satisi
+// olmayan ama kalbi olan urunler satanlarin arkasindan bos yerleri doldurur.
 export function pickBestsellers(
   products: PublishedProduct[],
   soldByProductId: Map<string, number>,
@@ -96,7 +97,7 @@ export function pickBestsellers(
   const soldCount = (p: PublishedProduct) => soldByProductId.get(p.id) ?? 0;
   const sold = inStock
     .filter((p) => hearts(p) > 0 || soldCount(p) > 0)
-    .sort((a, b) => hearts(b) - hearts(a) || soldCount(b) - soldCount(a))
+    .sort((a, b) => soldCount(b) - soldCount(a) || hearts(b) - hearts(a))
     .slice(0, BESTSELLER_TAB_LIMIT);
   if (sold.length >= BESTSELLER_MIN_SOLD) return sold;
 
